@@ -64,10 +64,10 @@ pub enum GateType {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Gate {
-    a: Address,
-    b: Address,
-    c: Address,
-    ty: GateType,
+    pub a: Address,
+    pub b: Address,
+    pub c: Address,
+    pub ty: GateType,
 }
 
 impl Gate {
