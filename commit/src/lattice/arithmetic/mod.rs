@@ -3,4 +3,5 @@ mod extension;
 mod p128;
 mod p32;
 
+pub use cyclotomic::CycloRing;
 pub use p32::F32;
