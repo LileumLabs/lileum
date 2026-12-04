@@ -1,4 +1,4 @@
-mod arithmetic {}
+mod arithmetic;
 mod ajtai {}
 mod round {}
 mod pcs {}
