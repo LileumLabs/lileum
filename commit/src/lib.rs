@@ -16,6 +16,8 @@ mod relation;
 
 #[cfg(feature = "ipa")]
 pub mod ipa;
+#[cfg(feature = "lattice")]
+pub mod lattice;
 
 pub use relation::{OpenInstance, OpeningRelation};
 
