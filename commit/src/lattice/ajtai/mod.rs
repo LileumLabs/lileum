@@ -1,4 +1,5 @@
-use crate::lattice::arithmetic::CycloRing;
+use crate::lattice::arithmetic::{CycloRing, F32, decomposition::Digit};
+use alloc::vec::Vec;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::Relation;
 
@@ -43,5 +44,29 @@ impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
         _witness: &Self::Witness,
     ) -> bool {
         todo!()
+    }
+}
+
+#[allow(dead_code)]
+pub struct EncodedCommit<const D: usize, const N: usize>(AjtaiCommitment<D, N>);
+
+impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
+    #[allow(dead_code)]
+    pub fn commit_encoded(&self, vector: &Pow2Vec<F32>) -> EncodedCommit<D, N> {
+        assert_eq!(vector.inner().len() % D, 0);
+        assert_eq!(vector.inner().len() * F32::DIGITS, self.0.inner().len() * D);
+
+        let mut v = Vec::new();
+        for chunk in vector.inner().chunks_exact(D) {
+            let digits: Vec<[Digit; F32::DIGITS]> = chunk.iter().map(|x| x.decompose()).collect();
+            let digits: [[Digit; F32::DIGITS]; D] = digits.try_into().unwrap();
+            for i in 0..F32::DIGITS {
+                let elem = CycloRing::from_digits(digits.each_ref().map(|digits| digits[i]));
+                v.push(elem);
+            }
+        }
+        let v = Pow2Vec::new(v);
+
+        EncodedCommit(self.commit(&v))
     }
 }

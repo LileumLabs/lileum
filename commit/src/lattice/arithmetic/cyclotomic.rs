@@ -1,4 +1,4 @@
-use crate::lattice::arithmetic::F32;
+use crate::lattice::arithmetic::{F32, decomposition::Digit};
 use core::ops::{Add, AddAssign, Mul, Sub};
 
 #[derive(Clone, Copy, Debug)]
@@ -6,6 +6,10 @@ pub struct CycloRing<const D: usize>([F32; D]);
 
 impl<const D: usize> CycloRing<D> {
     pub const ZERO: Self = CycloRing([F32::ZERO; D]);
+
+    pub fn from_digits(digits: [Digit; D]) -> Self {
+        Self(digits.map(F32::from_digit))
+    }
 }
 
 impl<const D: usize> Add for CycloRing<D> {

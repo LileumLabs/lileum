@@ -13,6 +13,7 @@ pub struct F32(u32);
 
 impl F32 {
     pub const ZERO: F32 = F32(0);
+    pub const DIGITS: usize = 16;
 
     pub fn decompose(&self) -> [Digit; 16] {
         let mut x = self.0;
@@ -34,6 +35,17 @@ impl F32 {
     pub fn compose(x: [Digit; 16]) -> Self {
         let _ = x;
         todo!()
+    }
+
+    pub fn from_digit(digit: Digit) -> Self {
+        // TODO: not correct.
+        let x = match digit {
+            Digit::MinusTwo => 0,
+            Digit::MinusOne => 1,
+            Digit::Zero => 4,
+            Digit::PlusOne => 3,
+        };
+        F32(x)
     }
 }
 
