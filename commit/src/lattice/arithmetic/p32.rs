@@ -1,5 +1,7 @@
 use core::ops::{Add, AddAssign, Mul, Sub, SubAssign};
 
+use crate::lattice::arithmetic::decomposition::Digit;
+
 // (2^16 - 2)^2 + 1
 const Q: u32 = (2u32.pow(16) - 2).pow(2) + 1;
 
@@ -11,6 +13,28 @@ pub struct F32(u32);
 
 impl F32 {
     pub const ZERO: F32 = F32(0);
+
+    pub fn decompose(&self) -> [Digit; 16] {
+        let mut x = self.0;
+        let mut digits = [Digit::Zero; 16];
+        // TODO: not correct.
+        for digit in digits.iter_mut() {
+            *digit = match x % 4 {
+                0 => Digit::MinusTwo,
+                1 => Digit::MinusOne,
+                2 => Digit::Zero,
+                3 => Digit::PlusOne,
+                _ => Digit::Zero,
+            };
+            x >>= 2;
+        }
+        digits
+    }
+
+    pub fn compose(x: [Digit; 16]) -> Self {
+        let _ = x;
+        todo!()
+    }
 }
 
 impl Add for F32 {
