@@ -1,4 +1,5 @@
 mod cyclotomic;
+pub mod decomposition;
 mod extension;
 mod p128;
 mod p32;
