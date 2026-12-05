@@ -16,6 +16,7 @@ sumcheck-derive = { workspace = true }
 reduction = { workspace = true }
 sponge = { workspace = true }
 hash-to-curve = { workspace = true, optional = true }
+common = { workspace = true }
 
 [dev-dependencies]
 ark-vesta = "0.4"

@@ -1,7 +1,12 @@
 use crate::lattice::arithmetic::F32;
-use core::ops::{Add, Mul, Sub};
+use core::ops::{Add, AddAssign, Mul, Sub};
 
+#[derive(Clone, Copy, Debug)]
 pub struct CycloRing<const N: usize>([F32; N]);
+
+impl<const N: usize> CycloRing<N> {
+    pub const ZERO: Self = CycloRing([F32::ZERO; N]);
+}
 
 impl<const N: usize> Add for CycloRing<N> {
     type Output = Self;
@@ -49,5 +54,13 @@ impl<const N: usize> Mul for CycloRing<N> {
             }
         }
         CycloRing(c)
+    }
+}
+
+impl<const N: usize> AddAssign for CycloRing<N> {
+    fn add_assign(&mut self, rhs: Self) {
+        for i in 0..N {
+            self.0[i] += rhs.0[i];
+        }
     }
 }
