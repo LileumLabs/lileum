@@ -8,8 +8,16 @@ const Q: u32 = (2u32.pow(16) - 2).pow(2) + 1;
 // Q = 2^32 - R
 const R: u32 = u32::MAX - Q + 1;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Eq)]
 pub struct F32(u32);
+
+impl PartialEq for F32 {
+    fn eq(&self, other: &Self) -> bool {
+        let a = self.0 % Q;
+        let b = other.0 % Q;
+        a == b
+    }
+}
 
 impl F32 {
     pub const ZERO: F32 = F32(0);

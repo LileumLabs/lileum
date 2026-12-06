@@ -1,7 +1,7 @@
 use crate::lattice::arithmetic::{F32, decomposition::Digit};
 use core::ops::{Add, AddAssign, Mul, Sub};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CycloRing<const D: usize>([F32; D]);
 
 impl<const D: usize> CycloRing<D> {
