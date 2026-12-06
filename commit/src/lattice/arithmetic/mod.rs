@@ -6,4 +6,4 @@ mod p32;
 
 pub use cyclotomic::CycloRing;
 pub use extension::ExtensionField;
-pub use p32::F32;
+pub use p32::{F32, F32Field};

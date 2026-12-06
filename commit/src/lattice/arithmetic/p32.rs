@@ -1,6 +1,5 @@
-use core::ops::{Add, AddAssign, Mul, Sub, SubAssign};
-
 use crate::lattice::arithmetic::decomposition::Digit;
+use core::ops::{Add, AddAssign, Mul, Sub, SubAssign};
 
 // (2^16 - 2)^2 + 1
 const Q: u32 = (2u32.pow(16) - 2).pow(2) + 1;
@@ -8,6 +7,21 @@ const Q: u32 = (2u32.pow(16) - 2).pow(2) + 1;
 // Q = 2^32 - R
 const R: u32 = u32::MAX - Q + 1;
 
+#[allow(non_local_definitions)]
+mod f32config {
+    use ark_ff::{Fp64, MontBackend, MontConfig};
+
+    #[derive(MontConfig)]
+    #[modulus = "4294705157"]
+    #[generator = "3"]
+    pub struct F32Config;
+
+    pub type F32Field = Fp64<MontBackend<F32Config, 1>>;
+}
+
+pub use f32config::F32Field;
+
+#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, Eq)]
 pub struct F32(u32);
 
