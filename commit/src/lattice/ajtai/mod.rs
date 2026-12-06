@@ -84,7 +84,7 @@ impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
         if witness.inner().len() % D != 0 {
             return false;
         }
-        if witness.inner().len() * F32::DIGITS == structure.0.inner().len() * D {
+        if witness.inner().len() * F32::DIGITS != structure.0.inner().len() * D {
             return false;
         }
 
@@ -101,6 +101,7 @@ pub struct TwoLayerPcs<const D: usize, const N: usize> {
 }
 
 #[allow(dead_code)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TwoLayerCommit<const D: usize, const N: usize>(EncodedCommit<D, N>);
 
 #[allow(dead_code)]
@@ -133,5 +134,30 @@ impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
         let outer_vector = Pow2Vec::new(outer_witness);
         let outer_commit = outer_matrix.commit_encoded(&outer_vector);
         TwoLayerCommit(outer_commit)
+    }
+}
+
+#[allow(dead_code)]
+pub struct TwoLayerDeCommit<const D: usize, const N: usize>;
+
+impl<const D: usize, const N: usize> Relation for TwoLayerDeCommit<D, N> {
+    type Structure = TwoLayerPcs<D, N>;
+
+    type Instance = TwoLayerCommit<D, N>;
+
+    type Witness = Pow2Vec<F32>;
+
+    fn check(
+        structure: &Self::Structure,
+        instance: &Self::Instance,
+        witness: &Self::Witness,
+    ) -> bool {
+        if witness.inner().len() * 16 != structure.inner_matrix.0.inner().len() * D {
+            return false;
+        }
+
+        let commit = structure.commit(witness);
+
+        &commit == instance
     }
 }
