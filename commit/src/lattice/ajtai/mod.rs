@@ -4,6 +4,8 @@ use common::power_of_two_vec::Pow2Vec;
 use reduction::Relation;
 use vec::Vec;
 
+mod argument;
+
 #[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub struct AjtaiMatix<const D: usize, const N: usize>(Pow2Vec<[CycloRing<D>; N]>);

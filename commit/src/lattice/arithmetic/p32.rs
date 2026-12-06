@@ -21,6 +21,7 @@ impl PartialEq for F32 {
 
 impl F32 {
     pub const ZERO: F32 = F32(0);
+    pub const ONE: F32 = F32(1);
     pub const DIGITS: usize = 16;
 
     pub fn decompose(&self) -> [Digit; 16] {
@@ -41,6 +42,11 @@ impl F32 {
     }
 
     pub fn compose(x: [Digit; 16]) -> Self {
+        let _ = x;
+        todo!()
+    }
+
+    pub fn compose_from_elements(x: [Self; 16]) -> Self {
         let _ = x;
         todo!()
     }

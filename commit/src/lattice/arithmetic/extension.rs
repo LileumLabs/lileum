@@ -1,8 +1,13 @@
 use crate::lattice::arithmetic::F32;
 use core::ops::{Add, AddAssign, Mul, MulAssign, Sub, SubAssign};
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExtensionField([F32; 4]);
+
+impl ExtensionField {
+    pub const ZERO: Self = ExtensionField([F32::ZERO; 4]);
+    pub const ONE: Self = ExtensionField([F32::ONE, F32::ZERO, F32::ZERO, F32::ZERO]);
+}
 
 impl AddAssign for ExtensionField {
     fn add_assign(&mut self, rhs: Self) {
@@ -77,5 +82,24 @@ impl Mul<&Self> for ExtensionField {
 
     fn mul(self, rhs: &Self) -> Self::Output {
         self * *rhs
+    }
+}
+
+impl Add<F32> for ExtensionField {
+    type Output = Self;
+
+    fn add(self, rhs: F32) -> Self::Output {
+        let mut a = self;
+        a.0[0] += rhs;
+        a
+    }
+}
+
+impl Mul<F32> for ExtensionField {
+    type Output = Self;
+
+    fn mul(self, rhs: F32) -> Self::Output {
+        let b = ExtensionField([rhs, F32::ZERO, F32::ZERO, F32::ZERO]);
+        self * b
     }
 }
