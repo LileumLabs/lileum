@@ -10,6 +10,14 @@ impl<const D: usize> CycloRing<D> {
     pub fn from_digits(digits: [Digit; D]) -> Self {
         Self(digits.map(F32::from_digit))
     }
+
+    pub fn as_field_elements(&self) -> &[F32; D] {
+        &self.0
+    }
+
+    pub fn to_field_elements(self) -> [F32; D] {
+        self.0
+    }
 }
 
 impl<const D: usize> Add for CycloRing<D> {
