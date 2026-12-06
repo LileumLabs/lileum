@@ -9,7 +9,7 @@ use vec::Vec;
 pub struct AjtaiMatix<const D: usize, const N: usize>(Pow2Vec<[CycloRing<D>; N]>);
 
 #[allow(dead_code)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AjtaiCommitment<const D: usize, const N: usize>([CycloRing<D>; N]);
 
 impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
@@ -32,26 +32,7 @@ impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
 }
 
 #[allow(dead_code)]
-pub struct DeCommit<const D: usize, const N: usize>;
-
-impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
-    type Structure = AjtaiMatix<D, N>;
-
-    type Instance = AjtaiCommitment<D, N>;
-
-    type Witness = Pow2Vec<CycloRing<D>>;
-
-    fn check(
-        _structure: &Self::Structure,
-        _instance: &Self::Instance,
-        _witness: &Self::Witness,
-    ) -> bool {
-        todo!()
-    }
-}
-
-#[allow(dead_code)]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncodedCommit<const D: usize, const N: usize>(AjtaiCommitment<D, N>);
 
 impl<const D: usize, const N: usize> EncodedCommit<D, N> {
@@ -82,6 +63,33 @@ impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
         let v = Pow2Vec::new(v);
 
         EncodedCommit(self.commit(&v))
+    }
+}
+
+#[allow(dead_code)]
+pub struct DeCommit<const D: usize, const N: usize>;
+
+impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
+    type Structure = AjtaiMatix<D, N>;
+
+    type Instance = EncodedCommit<D, N>;
+
+    type Witness = Pow2Vec<F32>;
+
+    fn check(
+        structure: &Self::Structure,
+        instance: &Self::Instance,
+        witness: &Self::Witness,
+    ) -> bool {
+        if witness.inner().len() % D != 0 {
+            return false;
+        }
+        if witness.inner().len() * F32::DIGITS == structure.0.inner().len() * D {
+            return false;
+        }
+
+        let commit = structure.commit_encoded(witness);
+        &commit == instance
     }
 }
 
