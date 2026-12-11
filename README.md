@@ -4,10 +4,10 @@
 
 Lileum is a Rust-based proof system designed for flexibility in circuit construction, arithmetization, and cryptographic commitments. It provides a high-level circuit-building API with witness generation, composable circuits, and user-defined custom gates of arbitrary degree. Folding is supported to combine instances of a circuit before producing a final proof.
 
-**[Lileum Developer Portal](https://lileum.io)**  
+**[Lileum Developer Portal ↗](https://lileum.io)**  
 Technology, research and resources for developers.
 
-**[Lileum Labs Website](https://lileum-labs.com)**  
+**[Lileum Labs Website ↗](https://lileum-labs.com)**  
 Enterprise solutions, business applications and strategic partnerships.
 
 ### Capabilities
@@ -22,7 +22,7 @@ Enterprise solutions, business applications and strategic partnerships.
 - [ ] Public recursion (potentially PCD).
 - [ ] Lookups and lookup gates.
 
-[Introduction](#introduction) · [Features](#features) · [Benchmarks](#benchmarks) · [Design considerations](#design-considerations) · [Q&A](#qa) · [Licensing](#ownership-and-licensing)
+[Introduction](#introduction) · [Features](#features) · [Benchmarks](#benchmarks) · [Design considerations](#design-considerations) · [Q&A](#qa) · [Licensing](#licensing)
 
 ## Introduction
 
@@ -64,15 +64,15 @@ Consider the Fibonacci sequence:
 
 $$
 \begin{aligned}
-\operatorname{fib}(0) &= 0 \\
-\operatorname{fib}(1) &= 1 \\
-\operatorname{fib}(i+2) &= \operatorname{fib}(i) + \operatorname{fib}(i+1)
+\mathrm{fib}(0) &= 0 \\
+\mathrm{fib}(1) &= 1 \\
+\mathrm{fib}(i+2) &= \mathrm{fib}(i) + \mathrm{fib}(i+1)
 \end{aligned}
 $$
 
-The value of $\operatorname{fib}(1000)$ is not secret and can be computed by anyone, but doing so requires computational effort. It may therefore be useful to delegate the computation to another party.
+The value of $\mathrm{fib}(1000)$ is not secret and can be computed by anyone, but doing so requires computational effort. It may therefore be useful to delegate the computation to another party.
 
-Can the prover demonstrate that $\operatorname{fib}(1000) = X$ without requiring the verifier to repeat the entire computation?
+Can the prover demonstrate that $\mathrm{fib}(1000) = X$ without requiring the verifier to repeat the entire computation?
 
 #### Example 3 – Confidential bank balance verification
 
@@ -161,7 +161,7 @@ In this example, succinctness is more relevant than zero-knowledge, since Fibona
 
 > **Note:** This example is not succinct in practice. Further documentation on succinctness is pending.
 
-The circuit takes two public inputs, representing $\operatorname{fib}(0)$ and $\operatorname{fib}(1)$, and returns $\operatorname{fib}(1000)$ as its public output.
+The circuit takes two public inputs, representing $\mathrm{fib}(0)$ and $\mathrm{fib}(1)$, and returns $\mathrm{fib}(1000)$ as its public output.
 
 ```rust
 fn circuit<V: Val, C: ConstraintSystem<F, V>>(
