@@ -76,7 +76,9 @@ Can the prover demonstrate that $\mathrm{fib}(1000) = X$ without requiring the v
 
 #### Example 3 – Confidential bank balance verification
 
-Suppose a bank account balance is USD 12,450. The objective is to demonstrate that the balance is at least USD 10,000 without disclosing its exact value.
+Suppose a bank account balance is USD 12,450.
+
+Is it possible to prove that the balance is at least USD 10,000 without disclosing its exact value?
 
 ### Getting started
 
