@@ -7,6 +7,12 @@ pub struct ExtensionField([F32; 4]);
 impl ExtensionField {
     pub const ZERO: Self = ExtensionField([F32::ZERO; 4]);
     pub const ONE: Self = ExtensionField([F32::ONE, F32::ZERO, F32::ZERO, F32::ZERO]);
+    /// Extension degree
+    pub const DEGREE: usize = 4;
+
+    pub fn as_elements(&self) -> &[F32; 4] {
+        &self.0
+    }
 }
 
 impl AddAssign for ExtensionField {

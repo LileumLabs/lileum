@@ -25,6 +25,20 @@ pub use f32config::F32Field;
 #[derive(Clone, Copy, Debug, Eq)]
 pub struct F32(u32);
 
+impl From<F32> for F32Field {
+    fn from(value: F32) -> Self {
+        let _ = value;
+        todo!()
+    }
+}
+
+impl From<F32Field> for F32 {
+    fn from(value: F32Field) -> Self {
+        let _ = value;
+        todo!()
+    }
+}
+
 impl PartialEq for F32 {
     fn eq(&self, other: &Self) -> bool {
         let a = self.0 % Q;

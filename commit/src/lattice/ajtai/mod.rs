@@ -1,5 +1,6 @@
 use crate::lattice::arithmetic::{CycloRing, F32, decomposition::Digit};
 use alloc::vec;
+use ark_serialize::CanonicalSerialize;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::Relation;
 use vec::Vec;
@@ -38,12 +39,26 @@ impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
 pub struct EncodedCommit<const D: usize, const N: usize>(AjtaiCommitment<D, N>);
 
 impl<const D: usize, const N: usize> EncodedCommit<D, N> {
+    #[allow(dead_code)]
+    const ZERO: Self = EncodedCommit(AjtaiCommitment([CycloRing::ZERO; N]));
     pub fn to_elements(self) -> Vec<F32> {
         self.0
             .0
             .into_iter()
             .flat_map(|e| e.to_field_elements().into_iter())
             .collect()
+    }
+
+    #[allow(dead_code)]
+    /// Homomorphic commitment add.
+    pub(crate) fn hadd(&self, _other: Self) -> Self {
+        todo!()
+    }
+
+    #[allow(dead_code)]
+    /// Homomorphic commitment mul.
+    pub(crate) fn hmul(self, _scalar: &CycloRing<D>) -> Self {
+        todo!()
     }
 }
 
@@ -96,10 +111,25 @@ impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
 }
 
 #[allow(dead_code)]
+#[derive(Clone, Debug)]
 pub struct TwoLayerPcs<const D: usize, const N: usize> {
     blocks: usize,
     inner_matrix: AjtaiMatix<D, N>,
     outer_matrix: AjtaiMatix<D, N>,
+}
+
+impl<const D: usize, const N: usize> CanonicalSerialize for TwoLayerPcs<D, N> {
+    fn serialize_with_mode<W: ark_serialize::Write>(
+        &self,
+        _writer: W,
+        _compress: ark_serialize::Compress,
+    ) -> Result<(), ark_serialize::SerializationError> {
+        todo!()
+    }
+
+    fn serialized_size(&self, _compress: ark_serialize::Compress) -> usize {
+        todo!()
+    }
 }
 
 #[allow(dead_code)]
@@ -119,22 +149,25 @@ impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
         }
     }
 
+    pub(crate) fn commit_commits(&self, commits: Vec<EncodedCommit<D, N>>) -> EncodedCommit<D, N> {
+        let outer_witness: Vec<F32> = commits
+            .into_iter()
+            .flat_map(|commit| commit.to_elements().into_iter())
+            .collect();
+        let outer_vector = Pow2Vec::new(outer_witness);
+        self.outer_matrix.commit_encoded(&outer_vector)
+    }
+
     pub fn commit(&self, vector: &Pow2Vec<F32>) -> TwoLayerCommit<D, N> {
         let Self {
             blocks,
             inner_matrix,
-            outer_matrix,
+            ..
         } = self;
         assert_eq!(vector.inner().len() * 16, inner_matrix.0.inner().len() * D);
         let block_commits = self.commit_rec(*blocks, vector.clone());
 
-        let outer_witness: Vec<F32> = block_commits
-            .into_iter()
-            .flat_map(|commit| commit.to_elements().into_iter())
-            .collect();
-
-        let outer_vector = Pow2Vec::new(outer_witness);
-        let outer_commit = outer_matrix.commit_encoded(&outer_vector);
+        let outer_commit = self.commit_commits(block_commits);
         TwoLayerCommit(outer_commit)
     }
 }
