@@ -216,7 +216,7 @@ The output returned at the end of the circuit is not a public output, as this ci
 
 ### Custom gates
 
-A gate is defined by a type implementing the [`Gate`](./ccs/src/gates.rs) trait:
+A gate is defined by a type implementing the [`Gate`](./lcs/src/constraint_system.rs) trait:
 
 ```rust
 pub trait Gate<const IO: usize, const I: usize, const O: usize> {
@@ -233,7 +233,7 @@ Gates are currently defined independently of any particular field and support ar
 
 The circuit builder API supports arbitrary numbers and types of gates. A `CircuitKey` can be generated for any circuit given an appropriate configuration.
 
-The following examples illustrate the interface. See [ccs/src/gates.rs](./ccs/src/gates.rs) for additional implementations.
+The following examples illustrate the interface. See [lcs/src/gates.rs](./lcs/src/gates.rs) for additional implementations.
 
 ```rust
 pub enum Equality {}
