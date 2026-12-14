@@ -1,6 +1,12 @@
-# Lilium
+# Lileum
 
 A customizable proof system.
+
+**[Lileum Developer Portal ↗](https://lileum.io)**  
+Technology, research and resources for developers.
+
+**[Lileum Labs Website ↗](https://lileum-labs.com)**  
+Enterprise solutions, business applications and strategic partnerships.
 
 - [x] Generic over field and (homomorphic) commitment scheme.
 - [x] Arbitrary degree, circuit-level, user defined custom gates.
@@ -14,12 +20,12 @@ A customizable proof system.
 
 ## Introduction
 
-Lilium is an argument of knowledge for arithmetic circuits.
+Lileum is an argument of knowledge for arithmetic circuits.
 If a digital circuit has bits for values and OR and AND for gates.
 An arithmetic circuit has field (like natural module some prime) elements for
 values and addition and multiplication for gates.
 An arithmetic circuit is a set of variables and gates/constraints connecting them.
-Lilium allows you to prove that you know a value assignment for each variable such
+Lileum allows you to prove that you know a value assignment for each variable such
 that all constraints are satisfied, and most importantly, without revealing
 the values.
 
@@ -335,7 +341,7 @@ For example $a + b = c$ would be the constraint for an addition gate.
 For most N -> 1 gates a single constraint is enough, but for N -> M gates you are
 likely to need several of them.
 
-Lilium currently implements circuit-level custom gates of arbitrary degree and
+Lileum currently implements circuit-level custom gates of arbitrary degree and
 arity. Gates may have any number of constraints, but if you want to use folding,
 it currently accepts only circuit with single-constraint gates.
 The performance with respect to degree is linear, meaning a degree 3 gate takes
@@ -440,7 +446,7 @@ of full proving.
 number of smaller steps, then you only need to prove as many steps as you need in
 each particular instance. Without it, you would have to define a big circuit for
 the worst case scenario.
-- Smaller verification time: Verifying Lilium proofs is O(log n) + pcs.open.
+- Smaller verification time: Verifying Lileum proofs is O(log n) + pcs.open.
 Which means that if the commitment scheme you are using has O(n) verification
 time, verification can take several seconds, and is definitively not succinct.
 Folding on the other hand, has always O(1) verification time regardless of
@@ -457,7 +463,7 @@ And the report should appear in `target/criterion`.
 
 ### Single-threaded
 
-All the benchmarks are based on the [HashChain](https://github.com/fabrizio-m/lilium/blob/master/lilium/src/testing/utils.rs#L87)
+All the benchmarks are based on the [HashChain](https://github.com/LileumLabs/lileum/blob/threading/lilium/src/testing/utils.rs#L87)
 circuit.
 A circuit which computes aposeidon2 chain of desired length.
 The lengths are chosen so that the number of constraints is just
@@ -469,11 +475,11 @@ The benchmarks were run in an Azure Standard FX2mds VM.
 
 #### Proving time
 
-![Proving time benchmark](https://github.com/fabrizio-m/lilium/blob/master/data/benchmarks/single_threaded/Proving%20Time/report/lines.svg)
+![Proving time benchmark](https://github.com/LileumLabs/lileum/blob/master/data/benchmarks/single_threaded/Proving%20Time/report/lines.svg)
 
 #### Folding time
 
-![Folding time benchmark](https://github.com/fabrizio-m/lilium/blob/master/data/benchmarks/single_threaded/Folding%20Time/report/lines.svg)
+![Folding time benchmark](https://github.com/LileumLabs/lileum/blob/master/data/benchmarks/single_threaded/Folding%20Time/report/lines.svg)
 
 #### Commit and fold
 
@@ -482,7 +488,7 @@ instance and create a new instance to fold with it.
 This benchmark measures the time of committing to an instance in addition to that
 of folding, providing a more realistic point of comparison with proving.
 
-![Commmit and fold benchmark](https://github.com/fabrizio-m/lilium/blob/master/data/benchmarks/single_threaded/Commit%20and%20fold/report/lines.svg)
+![Commmit and fold benchmark](https://github.com/LileumLabs/lileum/blob/master/data/benchmarks/single_threaded/Commit%20and%20fold/report/lines.svg)
 
 ### Multi-threaded
 
@@ -493,11 +499,11 @@ The benchmarks were ran in an Azure Standard FX48mds VM.
 
 #### Proving time
 
-![Proving time benchmark](https://github.com/fabrizio-m/lilium/blob/threading/data/benchmarks/multi_threaded/Proving%20Time/report/lines.svg)
+![Proving time benchmark](https://github.com/LileumLabs/lileum/blob/threading/data/benchmarks/multi_threaded/Proving%20Time/report/lines.svg)
 
 #### Folding time
 
-![Folding time benchmark](https://github.com/fabrizio-m/lilium/blob/threading/data/benchmarks/multi_threaded/Folding%20Time/report/lines.svg)
+![Folding time benchmark](https://github.com/LileumLabs/lileum/blob/threading/data/benchmarks/multi_threaded/Folding%20Time/report/lines.svg)
 
 #### Commit and fold
 
@@ -506,7 +512,7 @@ instance and create a new instance to fold with it.
 This benchmark measures the time of committing to an instance in addition to that
 of folding, providing a more realistic point of comparison with proving.
 
-![Commmit and fold benchmark](https://github.com/fabrizio-m/lilium/blob/threading/data/benchmarks/multi_threaded/Commit%20and%20fold/report/lines.svg)
+![Commmit and fold benchmark](https://github.com/LileumLabs/lileum/blob/threading/data/benchmarks/multi_threaded/Commit%20and%20fold/report/lines.svg)
 
 ## Design considerations
 
@@ -641,3 +647,32 @@ crates no-std.
 ## References
 
 TODO: Add references to papers and such.
+
+## Licensing
+
+Lileum is developed and maintained by **Lileum Labs Ltd**.
+
+Copyright © 2026 Lileum Labs Ltd.
+
+### Open-source licensing
+
+The software and associated documentation in this repository are made
+available under your choice of:
+
+- the [Apache License, Version 2.0](LICENSE-APACHE); or
+- the [MIT License](LICENSE-MIT).
+
+You may use, reproduce, modify and distribute the software in accordance
+with the terms of either license, at your option.
+
+The full license terms are set out in
+[`LICENSE-APACHE`](LICENSE-APACHE) and [`LICENSE-MIT`](LICENSE-MIT).
+
+### Commercial licensing and enterprise support
+
+Lileum Labs Ltd offers commercial licensing and professional services for
+organizations requiring enterprise-grade terms, technical support, custom
+integrations, service-level commitments and warranties.
+
+For commercial licensing, enterprise integrations and technology
+partnerships, please contact [contact@lileum-labs.com](mailto:contact@lileum-labs.com).
