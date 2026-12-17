@@ -18,6 +18,11 @@ impl<const D: usize> RingValuedMle<D> {
         Self { mle, blocks }
     }
 
+    pub fn new_single_block(mle: Pow2Vec<CycloRing<D>>) -> Self {
+        let _ = mle;
+        todo!()
+    }
+
     pub fn split_point(&self, point: Vec<F32>) -> SplitPoint {
         let Self { mle, blocks } = self;
         let _ = (mle, blocks);

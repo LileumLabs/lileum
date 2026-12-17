@@ -78,8 +78,35 @@ impl<const D: usize, const N: usize> Message<F32Field> for Blocks<D, N> {
 }
 
 #[derive(Clone, Debug)]
+struct FoldedBlock<const D: usize>(Pow2Vec<CycloRing<D>>);
+
+impl<const D: usize> Message<F32Field> for FoldedBlock<D> {
+    type Params = usize;
+
+    type Error = ();
+
+    fn len(params: &Self::Params) -> usize {
+        let _ = params;
+        todo!()
+    }
+
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32Field>, Self::Error> {
+        let _ = params;
+        todo!()
+    }
+}
+
+impl<const D: usize> FoldedBlock<D> {
+    /// Recompose digits returning a vector the size of a block.
+    fn recompose(self) -> Pow2Vec<CycloRing<D>> {
+        todo!()
+    }
+}
+
+#[derive(Clone, Debug)]
 pub struct Proof<const D: usize, const N: usize> {
     blocks: Blocks<D, N>,
+    folded_witness: FoldedBlock<D>,
 }
 
 fn fold_challenges<const D: usize, const N: usize>(chall: F32, blocks: usize) -> Vec<CycloRing<D>> {
@@ -178,14 +205,29 @@ where
                 acc.hadd(comm.hmul(chall))
             });
 
-        let folded_block = block_partials
+        let folded_eval = block_partials
             .into_iter()
             .zip(challenges)
             .fold(CycloRing::ZERO, |acc, (eval, chall)| acc + eval * chall);
 
-        // TODO: Decommit and evaluate, then compare with folded eval.
-        let _ = (folded_commit, folded_block);
+        let (folded_block, []) = transcript
+            .receive_message(|proof| proof.folded_witness.clone(), &proof, &blocks)
+            .unwrap();
 
-        Ok(())
+        // Decommit and evaluate folded commitment, then compare with folded eval.
+        if key.inner_matrix.commit(&folded_block.0) != folded_commit.0 {
+            return Err(());
+        }
+
+        let expected_evals = folded_block.recompose();
+        let expected_evals = RingValuedMle::new_single_block(expected_evals);
+        let expected_eval = expected_evals.eval_on_position(&point);
+        assert_eq!(expected_eval.len(), 1);
+
+        if folded_eval != expected_eval[0] {
+            Ok(())
+        } else {
+            Err(())
+        }
     }
 }
