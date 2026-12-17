@@ -1,6 +1,7 @@
 mod cyclotomic;
 pub mod decomposition;
 mod extension;
+pub mod multilinear;
 mod p128;
 mod p32;
 

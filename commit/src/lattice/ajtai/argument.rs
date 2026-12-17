@@ -1,23 +1,22 @@
 use crate::lattice::{
-    ajtai::{TwoLayerCommit, TwoLayerDeCommit, TwoLayerPcs},
-    arithmetic::{ExtensionField, F32, F32Field},
+    ajtai::{EncodedCommit, TwoLayerCommit, TwoLayerDeCommit, TwoLayerPcs},
+    arithmetic::{CycloRing, F32, F32Field, multilinear::RingValuedMle},
 };
 use alloc::vec::Vec;
+use ark_ff::Field;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::{
-    GuardedProof, ProverOutput, Reduction, Relation, Transcript, TranscriptBuilder,
+    GuardedProof, Message, ProverOutput, Reduction, Relation, Transcript, TranscriptBuilder,
     VerifierTranscript,
 };
 use sponge::sponge::Duplex;
 
-#[allow(dead_code)]
 pub struct AjtaiSqrtOpen<const D: usize, const N: usize>;
 
-#[allow(dead_code)]
 pub struct OpenInstance<const D: usize, const N: usize> {
     commit: TwoLayerCommit<D, N>,
-    point: Vec<ExtensionField>,
-    eval: ExtensionField,
+    point: Vec<F32>,
+    eval: F32,
 }
 
 impl<const D: usize, const N: usize> Relation for AjtaiSqrtOpen<D, N> {
@@ -40,8 +39,7 @@ impl<const D: usize, const N: usize> Relation for AjtaiSqrtOpen<D, N> {
     }
 }
 
-#[allow(dead_code)]
-fn eval_mle(mle: Pow2Vec<F32>, point: &[ExtensionField]) -> ExtensionField {
+fn eval_mle(mle: Pow2Vec<F32>, point: &[F32]) -> F32 {
     assert_eq!(mle.inner().len(), 1 << point.len());
 
     if point.len() == 1 {
@@ -56,14 +54,49 @@ fn eval_mle(mle: Pow2Vec<F32>, point: &[ExtensionField]) -> ExtensionField {
     }
 }
 
+/// Commitments to blocks and their partial evaluations.
+#[derive(Clone, Debug)]
+struct Blocks<const D: usize, const N: usize> {
+    block_commitments: Vec<EncodedCommit<D, N>>,
+    block_partials: Vec<CycloRing<D>>,
+}
+
+impl<const D: usize, const N: usize> Message<F32Field> for Blocks<D, N> {
+    type Params = usize;
+
+    type Error = ();
+
+    fn len(params: &Self::Params) -> usize {
+        let _ = params;
+        todo!()
+    }
+
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32Field>, Self::Error> {
+        let _ = params;
+        todo!()
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Proof<const D: usize, const N: usize> {
+    blocks: Blocks<D, N>,
+}
+
+fn fold_challenges<const D: usize, const N: usize>(chall: F32, blocks: usize) -> Vec<CycloRing<D>> {
+    let _ = (chall, blocks);
+    todo!()
+}
+
 impl<const D: usize, const N: usize> Reduction<F32Field, AjtaiSqrtOpen<D, N>, ()>
     for AjtaiSqrtOpen<D, N>
+where
+    F32Field: Field,
 {
     type ProverKey = ();
 
-    type VerifierKey = ();
+    type VerifierKey = TwoLayerPcs<D, N>;
 
-    type Proof = ();
+    type Proof = Proof<D, N>;
 
     type Error = ();
 
@@ -98,11 +131,61 @@ impl<const D: usize, const N: usize> Reduction<F32Field, AjtaiSqrtOpen<D, N>, ()
     }
 
     fn verify<S: Duplex<F32Field>>(
-        _key: &Self::VerifierKey,
-        _instance: OpenInstance<D, N>,
-        _proof: GuardedProof<Self::Proof>,
-        _transcript: &mut VerifierTranscript<F32Field, S>,
+        key: &Self::VerifierKey,
+        instance: OpenInstance<D, N>,
+        proof: GuardedProof<Self::Proof>,
+        transcript: &mut VerifierTranscript<F32Field, S>,
     ) -> Result<(), Self::Error> {
-        todo!()
+        let blocks = key.blocks;
+        let OpenInstance {
+            commit,
+            point,
+            eval,
+        } = instance;
+        let (
+            Blocks {
+                block_commitments,
+                block_partials,
+            },
+            [challenge],
+        ) = transcript
+            .receive_message(|proof| proof.blocks.clone(), &proof, &blocks)
+            .unwrap();
+
+        // Decommit outer commit
+        if commit.0 != key.commit_commits(block_commitments.clone()) {
+            return Err(());
+        }
+
+        // Split point
+        let point = RingValuedMle::<D>::split_point_for(point, blocks);
+
+        // Eval block coordinate
+        let ring_eval = RingValuedMle::eval_on_blocks(&block_partials, &point);
+
+        // Evaluate coefficient coordinate and compare with claim.
+        if eval != RingValuedMle::eval_full(ring_eval, &point) {
+            return Err(());
+        }
+
+        // Sample challenges to fold commitments
+        let challenges = fold_challenges::<D, N>(challenge.into(), blocks);
+
+        let folded_commit = block_commitments
+            .into_iter()
+            .zip(&challenges)
+            .fold(EncodedCommit::ZERO, |acc, (comm, chall)| {
+                acc.hadd(comm.hmul(chall))
+            });
+
+        let folded_block = block_partials
+            .into_iter()
+            .zip(challenges)
+            .fold(CycloRing::ZERO, |acc, (eval, chall)| acc + eval * chall);
+
+        // TODO: Decommit and evaluate, then compare with folded eval.
+        let _ = (folded_commit, folded_block);
+
+        Ok(())
     }
 }

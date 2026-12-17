@@ -7,16 +7,13 @@ use vec::Vec;
 
 mod argument;
 
-#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub struct AjtaiMatix<const D: usize, const N: usize>(Pow2Vec<[CycloRing<D>; N]>);
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AjtaiCommitment<const D: usize, const N: usize>([CycloRing<D>; N]);
 
 impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
-    #[allow(dead_code)]
     pub fn commit(&self, vector: &Pow2Vec<CycloRing<D>>) -> AjtaiCommitment<D, N> {
         assert_eq!(self.0.inner().len(), vector.inner().len());
 
@@ -34,12 +31,10 @@ impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
     }
 }
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncodedCommit<const D: usize, const N: usize>(AjtaiCommitment<D, N>);
 
 impl<const D: usize, const N: usize> EncodedCommit<D, N> {
-    #[allow(dead_code)]
     const ZERO: Self = EncodedCommit(AjtaiCommitment([CycloRing::ZERO; N]));
     pub fn to_elements(self) -> Vec<F32> {
         self.0
@@ -49,13 +44,11 @@ impl<const D: usize, const N: usize> EncodedCommit<D, N> {
             .collect()
     }
 
-    #[allow(dead_code)]
     /// Homomorphic commitment add.
     pub(crate) fn hadd(&self, _other: Self) -> Self {
         todo!()
     }
 
-    #[allow(dead_code)]
     /// Homomorphic commitment mul.
     pub(crate) fn hmul(self, _scalar: &CycloRing<D>) -> Self {
         todo!()
@@ -63,7 +56,6 @@ impl<const D: usize, const N: usize> EncodedCommit<D, N> {
 }
 
 impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
-    #[allow(dead_code)]
     pub fn commit_encoded(&self, vector: &Pow2Vec<F32>) -> EncodedCommit<D, N> {
         assert_eq!(vector.inner().len() % D, 0);
         assert_eq!(vector.inner().len() * F32::DIGITS, self.0.inner().len() * D);
@@ -83,7 +75,6 @@ impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
     }
 }
 
-#[allow(dead_code)]
 pub struct DeCommit<const D: usize, const N: usize>;
 
 impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
@@ -110,7 +101,6 @@ impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
     }
 }
 
-#[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub struct TwoLayerPcs<const D: usize, const N: usize> {
     blocks: usize,
@@ -132,11 +122,9 @@ impl<const D: usize, const N: usize> CanonicalSerialize for TwoLayerPcs<D, N> {
     }
 }
 
-#[allow(dead_code)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TwoLayerCommit<const D: usize, const N: usize>(EncodedCommit<D, N>);
 
-#[allow(dead_code)]
 impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
     pub fn commit_rec(&self, blocks: usize, vector: Pow2Vec<F32>) -> Vec<EncodedCommit<D, N>> {
         assert!(blocks.is_power_of_two());
@@ -172,7 +160,6 @@ impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
     }
 }
 
-#[allow(dead_code)]
 pub struct TwoLayerDeCommit<const D: usize, const N: usize>;
 
 impl<const D: usize, const N: usize> Relation for TwoLayerDeCommit<D, N> {
