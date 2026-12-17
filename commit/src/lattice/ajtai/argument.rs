@@ -212,6 +212,7 @@ where
             .zip(challenges)
             .fold(CycloRing::ZERO, |acc, (eval, chall)| acc + eval * chall);
 
+        // TODO: check norm bound when added.
         let (folded_block, []) = transcript
             .receive_message(|proof| proof.folded_witness.clone(), &proof, &blocks)
             .unwrap();
