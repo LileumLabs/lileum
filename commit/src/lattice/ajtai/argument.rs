@@ -130,10 +130,12 @@ where
     type Params = ();
 
     fn transcript_pattern(
-        _key: &Self::VerifierKey,
-        _builder: TranscriptBuilder,
+        key: &Self::VerifierKey,
+        builder: TranscriptBuilder,
     ) -> TranscriptBuilder {
-        todo!()
+        builder
+            .round::<F32Field, Blocks<D, N>, 1>(&key.blocks)
+            .round::<F32Field, FoldedBlock<D>, 0>(&key.block_size())
     }
 
     fn verifier_key(_structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {

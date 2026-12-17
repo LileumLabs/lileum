@@ -126,6 +126,11 @@ impl<const D: usize, const N: usize> CanonicalSerialize for TwoLayerPcs<D, N> {
 pub struct TwoLayerCommit<const D: usize, const N: usize>(EncodedCommit<D, N>);
 
 impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
+    /// Block size in number of ring elements.
+    pub fn block_size(&self) -> usize {
+        self.inner_matrix.0.inner().len()
+    }
+
     pub fn commit_rec(&self, blocks: usize, vector: Pow2Vec<F32>) -> Vec<EncodedCommit<D, N>> {
         assert!(blocks.is_power_of_two());
         if blocks == 1 {
