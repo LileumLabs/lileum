@@ -119,7 +119,7 @@ impl<const D: usize, const N: usize> Reduction<F32Field, AjtaiSqrtOpen<D, N>, ()
 where
     F32Field: Field,
 {
-    type ProverKey = ();
+    type ProverKey = TwoLayerPcs<D, N>;
 
     type VerifierKey = TwoLayerPcs<D, N>;
 
@@ -151,12 +151,47 @@ where
     }
 
     fn prove<S: Duplex<F32Field>>(
-        _key: &Self::ProverKey,
-        _instance: OpenInstance<D, N>,
-        _witness: Pow2Vec<F32>,
-        _transcript: &mut Transcript<F32Field, S>,
+        key: &Self::ProverKey,
+        instance: OpenInstance<D, N>,
+        witness: Pow2Vec<F32>,
+        transcript: &mut Transcript<F32Field, S>,
     ) -> ProverOutput<(), Self::Proof> {
-        todo!()
+        let OpenInstance {
+            commit: _,
+            point,
+            eval: _,
+        } = instance;
+
+        let block_commitments = key.commit_rec(key.blocks, witness.clone());
+        let mle = RingValuedMle::<D>::new(witness, key.blocks);
+
+        let split_point = mle.split_point(point);
+
+        let block_partials = mle.eval_on_position(&split_point);
+
+        let blocks = Blocks {
+            block_commitments,
+            block_partials,
+        };
+
+        let [challenge] = transcript.send_message(&blocks, &key.blocks);
+
+        let challenges = fold_challenges::<D, N>(challenge.into(), key.blocks);
+
+        let folded_witness = FoldedBlock(mle.fold_blocks(challenges));
+
+        let [] = transcript.send_message(&folded_witness, &key.block_size());
+
+        let proof = Proof {
+            blocks,
+            folded_witness,
+        };
+
+        ProverOutput {
+            instance: (),
+            witness: (),
+            proof,
+        }
     }
 
     fn verify<S: Duplex<F32Field>>(

@@ -53,4 +53,10 @@ impl<const D: usize> RingValuedMle<D> {
         let _ = (partial, point);
         todo!()
     }
+
+    pub fn fold_blocks(self, challenges: Vec<CycloRing<D>>) -> Pow2Vec<CycloRing<D>> {
+        assert_eq!(challenges.len(), self.blocks);
+        let _ = challenges;
+        todo!()
+    }
 }
