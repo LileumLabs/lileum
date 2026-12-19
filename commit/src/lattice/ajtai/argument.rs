@@ -138,17 +138,15 @@ where
             .round::<F32Field, FoldedBlock<D>, 0>(&key.block_size())
     }
 
-    fn verifier_key(_structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
-        todo!()
+    fn verifier_key(structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
+        structure.clone()
     }
 
-    fn key_pair(_structure: &TwoLayerPcs<D, N>) -> (Self::VerifierKey, Self::ProverKey) {
-        todo!()
+    fn key_pair(structure: &TwoLayerPcs<D, N>) -> (Self::VerifierKey, Self::ProverKey) {
+        (structure.clone(), structure.clone())
     }
 
-    fn params(_key: &Self::VerifierKey) -> Self::Params {
-        todo!()
-    }
+    fn params(_key: &Self::VerifierKey) -> Self::Params {}
 
     fn prove<S: Duplex<F32Field>>(
         key: &Self::ProverKey,
