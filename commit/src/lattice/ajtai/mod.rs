@@ -6,6 +6,7 @@ use reduction::Relation;
 use vec::Vec;
 
 mod argument;
+mod ex;
 
 #[derive(Clone, Debug)]
 pub struct AjtaiMatix<const D: usize, const N: usize>(Pow2Vec<[CycloRing<D>; N]>);
