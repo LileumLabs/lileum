@@ -1,4 +1,4 @@
-use crate::lattice::arithmetic::{CycloRing, F32};
+use crate::lattice::arithmetic::{CycloRing, ExtensionField, F32};
 use alloc::vec::Vec;
 use common::power_of_two_vec::Pow2Vec;
 
@@ -8,9 +8,9 @@ pub struct RingValuedMle<const D: usize> {
 }
 
 pub struct SplitPoint {
-    pub cyclotomic_coeff: Vec<F32>,
-    pub position: Vec<F32>,
-    pub block: Vec<F32>,
+    pub cyclotomic_coeff: Vec<ExtensionField>,
+    pub position: Vec<ExtensionField>,
+    pub block: Vec<ExtensionField>,
 }
 
 impl<const D: usize> RingValuedMle<D> {
@@ -23,14 +23,14 @@ impl<const D: usize> RingValuedMle<D> {
         todo!()
     }
 
-    pub fn split_point(&self, point: Vec<F32>) -> SplitPoint {
+    pub fn split_point(&self, point: Vec<ExtensionField>) -> SplitPoint {
         let Self { mle, blocks } = self;
         let _ = (mle, blocks);
         let _ = point;
         todo!()
     }
 
-    pub fn split_point_for(point: Vec<F32>, blocks: usize) -> SplitPoint {
+    pub fn split_point_for(point: Vec<ExtensionField>, blocks: usize) -> SplitPoint {
         let _ = (point, blocks);
         todo!()
     }
@@ -49,7 +49,7 @@ impl<const D: usize> RingValuedMle<D> {
 
     /// After position and block have been evaluated, finish evaluating the coefficient
     /// coordinate and thus the entire MLE.
-    pub fn eval_full(partial: CycloRing<D>, point: &SplitPoint) -> F32 {
+    pub fn eval_full(partial: CycloRing<D>, point: &SplitPoint) -> ExtensionField {
         let _ = (partial, point);
         todo!()
     }

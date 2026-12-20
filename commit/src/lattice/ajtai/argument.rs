@@ -1,5 +1,8 @@
 use crate::lattice::{
-    ajtai::{EncodedCommit, TwoLayerCommit, TwoLayerDeCommit, TwoLayerPcs},
+    ajtai::{
+        EncodedCommit, OpenInstance, TwoLayerDeCommit, TwoLayerPcs,
+        ex::{ExtensionOpening, eval_on_ext},
+    },
     arithmetic::{CycloRing, F32, F32Field, multilinear::RingValuedMle},
 };
 use alloc::vec::Vec;
@@ -12,12 +15,6 @@ use reduction::{
 use sponge::sponge::Duplex;
 
 pub struct AjtaiSqrtOpen<const D: usize, const N: usize>;
-
-pub struct OpenInstance<const D: usize, const N: usize> {
-    commit: TwoLayerCommit<D, N>,
-    point: Vec<F32>,
-    eval: F32,
-}
 
 impl<const D: usize, const N: usize> Relation for AjtaiSqrtOpen<D, N> {
     type Structure = TwoLayerPcs<D, N>;
@@ -34,7 +31,7 @@ impl<const D: usize, const N: usize> Relation for AjtaiSqrtOpen<D, N> {
         if !TwoLayerDeCommit::check(structure, &instance.commit, witness) {
             return false;
         }
-        let eval = eval_mle(witness.clone(), &instance.point);
+        let eval = eval_on_ext(witness.clone(), &instance.point);
         eval == instance.eval
     }
 }
@@ -134,6 +131,7 @@ where
         builder: TranscriptBuilder,
     ) -> TranscriptBuilder {
         builder
+            .subprotocol::<ExtensionOpening<D, N>, _, _, _>(&())
             .round::<F32Field, Blocks<D, N>, 1>(&key.blocks)
             .round::<F32Field, FoldedBlock<D>, 0>(&key.block_size())
     }
@@ -154,6 +152,12 @@ where
         witness: Pow2Vec<F32>,
         transcript: &mut Transcript<F32Field, S>,
     ) -> ProverOutput<(), Self::Proof> {
+        let ProverOutput {
+            instance,
+            witness,
+            proof: (),
+        } = ExtensionOpening::prove(&(), instance, witness, transcript);
+
         let OpenInstance {
             commit: _,
             point,
@@ -199,11 +203,13 @@ where
         transcript: &mut VerifierTranscript<F32Field, S>,
     ) -> Result<(), Self::Error> {
         let blocks = key.blocks;
+
         let OpenInstance {
             commit,
             point,
             eval,
-        } = instance;
+        } = ExtensionOpening::verify(&(), instance, GuardedProof::empty(), transcript).unwrap();
+
         let (
             Blocks {
                 block_commitments,

@@ -1,8 +1,7 @@
 use crate::lattice::{
-    ajtai::{TwoLayerCommit, TwoLayerDeCommit, TwoLayerPcs},
+    ajtai::{OpenInstance, TwoLayerDeCommit, TwoLayerPcs},
     arithmetic::{ExtensionField, F32, F32Field},
 };
-use alloc::vec::Vec;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::{
     GuardedProof, ProverOutput, Reduction, Relation, Transcript, TranscriptBuilder,
@@ -11,15 +10,9 @@ use reduction::{
 use sponge::sponge::Duplex;
 
 #[derive(Clone, Copy, Debug)]
-struct BaseOpen<const D: usize, const N: usize>;
+pub struct BaseOpen<const D: usize, const N: usize>;
 
-pub struct OpenInstanceEx<const D: usize, const N: usize> {
-    commit: TwoLayerCommit<D, N>,
-    point: Vec<ExtensionField>,
-    eval: ExtensionField,
-}
-
-fn eval_on_ext(mle: Pow2Vec<F32>, point: &[ExtensionField]) -> ExtensionField {
+pub fn eval_on_ext(mle: Pow2Vec<F32>, point: &[ExtensionField]) -> ExtensionField {
     assert_eq!(mle.inner().len(), 1 << point.len());
 
     if point.len() == 1 {
@@ -39,7 +32,7 @@ fn pack(mle: Pow2Vec<F32>) -> Pow2Vec<ExtensionField> {
     todo!()
 }
 
-fn eval_ex_on_ex(mle: Pow2Vec<ExtensionField>, point: &[ExtensionField]) -> ExtensionField {
+pub fn eval_ex_on_ex(mle: Pow2Vec<ExtensionField>, point: &[ExtensionField]) -> ExtensionField {
     assert_eq!(mle.inner().len(), 1 << point.len());
 
     if point.len() == 1 {
@@ -57,7 +50,7 @@ fn eval_ex_on_ex(mle: Pow2Vec<ExtensionField>, point: &[ExtensionField]) -> Exte
 impl<const D: usize, const N: usize> Relation for BaseOpen<D, N> {
     type Structure = TwoLayerPcs<D, N>;
 
-    type Instance = OpenInstanceEx<D, N>;
+    type Instance = OpenInstance<D, N>;
 
     type Witness = Pow2Vec<F32>;
 
@@ -66,7 +59,7 @@ impl<const D: usize, const N: usize> Relation for BaseOpen<D, N> {
         instance: &Self::Instance,
         witness: &Self::Witness,
     ) -> bool {
-        let OpenInstanceEx {
+        let OpenInstance {
             commit,
             point,
             eval,
@@ -81,12 +74,12 @@ impl<const D: usize, const N: usize> Relation for BaseOpen<D, N> {
 }
 
 #[derive(Clone, Copy, Debug)]
-struct ExtensionOpen<const D: usize, const N: usize>;
+pub struct ExtensionOpen<const D: usize, const N: usize>;
 
 impl<const D: usize, const N: usize> Relation for ExtensionOpen<D, N> {
     type Structure = TwoLayerPcs<D, N>;
 
-    type Instance = OpenInstanceEx<D, N>;
+    type Instance = OpenInstance<D, N>;
 
     type Witness = Pow2Vec<F32>;
 
@@ -95,7 +88,7 @@ impl<const D: usize, const N: usize> Relation for ExtensionOpen<D, N> {
         instance: &Self::Instance,
         witness: &Self::Witness,
     ) -> bool {
-        let OpenInstanceEx {
+        let OpenInstance {
             commit,
             point,
             eval,
@@ -114,7 +107,7 @@ impl<const D: usize, const N: usize> Relation for ExtensionOpen<D, N> {
 #[derive(Clone, Copy, Debug)]
 /// Reduces an opening of a base-field valued polynomial at an extension point to
 /// an opening of an extension valued polynomial at an extension point.
-struct ExtensionOpening<const D: usize, const N: usize>;
+pub struct ExtensionOpening<const D: usize, const N: usize>;
 
 impl<const D: usize, const N: usize> Reduction<F32Field, BaseOpen<D, N>, ExtensionOpen<D, N>>
     for ExtensionOpening<D, N>
@@ -150,7 +143,7 @@ impl<const D: usize, const N: usize> Reduction<F32Field, BaseOpen<D, N>, Extensi
 
     fn prove<S: Duplex<F32Field>>(
         _key: &Self::ProverKey,
-        _instance: OpenInstanceEx<D, N>,
+        _instance: OpenInstance<D, N>,
         _witness: Pow2Vec<F32>,
         _transcript: &mut Transcript<F32Field, S>,
     ) -> ProverOutput<ExtensionOpen<D, N>, Self::Proof> {
@@ -159,10 +152,10 @@ impl<const D: usize, const N: usize> Reduction<F32Field, BaseOpen<D, N>, Extensi
 
     fn verify<S: Duplex<F32Field>>(
         _key: &Self::VerifierKey,
-        _instance: OpenInstanceEx<D, N>,
+        _instance: OpenInstance<D, N>,
         _proof: GuardedProof<Self::Proof>,
         _transcript: &mut VerifierTranscript<F32Field, S>,
-    ) -> Result<OpenInstanceEx<D, N>, Self::Error> {
+    ) -> Result<OpenInstance<D, N>, Self::Error> {
         todo!()
     }
 }

@@ -1,4 +1,4 @@
-use crate::lattice::arithmetic::{CycloRing, F32, decomposition::Digit};
+use crate::lattice::arithmetic::{CycloRing, ExtensionField, F32, decomposition::Digit};
 use alloc::vec;
 use ark_serialize::CanonicalSerialize;
 use common::power_of_two_vec::Pow2Vec;
@@ -6,7 +6,7 @@ use reduction::Relation;
 use vec::Vec;
 
 mod argument;
-mod ex;
+pub mod ex;
 
 #[derive(Clone, Debug)]
 pub struct AjtaiMatix<const D: usize, const N: usize>(Pow2Vec<[CycloRing<D>; N]>);
@@ -188,4 +188,10 @@ impl<const D: usize, const N: usize> Relation for TwoLayerDeCommit<D, N> {
 
         &commit == instance
     }
+}
+
+pub struct OpenInstance<const D: usize, const N: usize> {
+    commit: TwoLayerCommit<D, N>,
+    point: Vec<ExtensionField>,
+    eval: ExtensionField,
 }
