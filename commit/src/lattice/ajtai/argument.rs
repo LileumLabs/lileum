@@ -3,7 +3,7 @@ use crate::lattice::{
         EncodedCommit, OpenInstance, TwoLayerDeCommit, TwoLayerPcs,
         ex::{ExtensionOpening, eval_on_ext},
     },
-    arithmetic::{CycloRing, F32, F32Field, multilinear::RingValuedMle},
+    arithmetic::{CycloRing, F32, multilinear::RingValuedMle},
 };
 use alloc::vec::Vec;
 use ark_ff::Field;
@@ -58,7 +58,7 @@ struct Blocks<const D: usize, const N: usize> {
     block_partials: Vec<CycloRing<D>>,
 }
 
-impl<const D: usize, const N: usize> Message<F32Field> for Blocks<D, N> {
+impl<const D: usize, const N: usize> Message<F32> for Blocks<D, N> {
     type Params = usize;
 
     type Error = ();
@@ -68,7 +68,7 @@ impl<const D: usize, const N: usize> Message<F32Field> for Blocks<D, N> {
         todo!()
     }
 
-    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32Field>, Self::Error> {
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32>, Self::Error> {
         let _ = params;
         todo!()
     }
@@ -77,7 +77,7 @@ impl<const D: usize, const N: usize> Message<F32Field> for Blocks<D, N> {
 #[derive(Clone, Debug)]
 struct FoldedBlock<const D: usize>(Pow2Vec<CycloRing<D>>);
 
-impl<const D: usize> Message<F32Field> for FoldedBlock<D> {
+impl<const D: usize> Message<F32> for FoldedBlock<D> {
     type Params = usize;
 
     type Error = ();
@@ -87,7 +87,7 @@ impl<const D: usize> Message<F32Field> for FoldedBlock<D> {
         todo!()
     }
 
-    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32Field>, Self::Error> {
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32>, Self::Error> {
         let _ = params;
         todo!()
     }
@@ -111,10 +111,9 @@ fn fold_challenges<const D: usize, const N: usize>(chall: F32, blocks: usize) ->
     todo!()
 }
 
-impl<const D: usize, const N: usize> Reduction<F32Field, AjtaiSqrtOpen<D, N>, ()>
-    for AjtaiSqrtOpen<D, N>
+impl<const D: usize, const N: usize> Reduction<F32, AjtaiSqrtOpen<D, N>, ()> for AjtaiSqrtOpen<D, N>
 where
-    F32Field: Field,
+    F32: Field,
 {
     type ProverKey = TwoLayerPcs<D, N>;
 
@@ -132,8 +131,8 @@ where
     ) -> TranscriptBuilder {
         builder
             .subprotocol::<ExtensionOpening<D, N>, _, _, _>(&())
-            .round::<F32Field, Blocks<D, N>, 1>(&key.blocks)
-            .round::<F32Field, FoldedBlock<D>, 0>(&key.block_size())
+            .round::<F32, Blocks<D, N>, 1>(&key.blocks)
+            .round::<F32, FoldedBlock<D>, 0>(&key.block_size())
     }
 
     fn verifier_key(structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
@@ -146,11 +145,11 @@ where
 
     fn params(_key: &Self::VerifierKey) -> Self::Params {}
 
-    fn prove<S: Duplex<F32Field>>(
+    fn prove<S: Duplex<F32>>(
         key: &Self::ProverKey,
         instance: OpenInstance<D, N>,
         witness: Pow2Vec<F32>,
-        transcript: &mut Transcript<F32Field, S>,
+        transcript: &mut Transcript<F32, S>,
     ) -> ProverOutput<(), Self::Proof> {
         let ProverOutput {
             instance,
@@ -178,7 +177,7 @@ where
 
         let [challenge] = transcript.send_message(&blocks, &key.blocks);
 
-        let challenges = fold_challenges::<D, N>(challenge.into(), key.blocks);
+        let challenges = fold_challenges::<D, N>(challenge, key.blocks);
 
         let folded_witness = FoldedBlock(mle.fold_blocks(challenges));
 
@@ -196,11 +195,11 @@ where
         }
     }
 
-    fn verify<S: Duplex<F32Field>>(
+    fn verify<S: Duplex<F32>>(
         key: &Self::VerifierKey,
         instance: OpenInstance<D, N>,
         proof: GuardedProof<Self::Proof>,
-        transcript: &mut VerifierTranscript<F32Field, S>,
+        transcript: &mut VerifierTranscript<F32, S>,
     ) -> Result<(), Self::Error> {
         let blocks = key.blocks;
 
@@ -237,7 +236,7 @@ where
         }
 
         // Sample challenges to fold commitments
-        let challenges = fold_challenges::<D, N>(challenge.into(), blocks);
+        let challenges = fold_challenges::<D, N>(challenge, blocks);
 
         let folded_commit = block_commitments
             .into_iter()

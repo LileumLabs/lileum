@@ -115,7 +115,9 @@ where
             .flat_map(|(l, r)| [G::from(*l) + G::from(*r), G::from(*l) - G::from(*r)])
             .collect::<Vec<G>>(),
     )
-    .chunks_exact(2)
+    .as_chunks::<2>()
+    .0
+    .iter()
     .map(|combo| [combo[0], combo[1]])
     .collect();
 

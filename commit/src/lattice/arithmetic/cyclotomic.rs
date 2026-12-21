@@ -1,4 +1,5 @@
-use crate::lattice::arithmetic::{F32, decomposition::Digit};
+use crate::lattice::arithmetic::{F32, decomposition::Digit, p32};
+use ark_ff::Field;
 use core::ops::{Add, AddAssign, Mul, Sub};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -8,7 +9,7 @@ impl<const D: usize> CycloRing<D> {
     pub const ZERO: Self = CycloRing([F32::ZERO; D]);
 
     pub fn from_digits(digits: [Digit; D]) -> Self {
-        Self(digits.map(F32::from_digit))
+        Self(digits.map(p32::from_digit))
     }
 
     pub fn as_field_elements(&self) -> &[F32; D] {

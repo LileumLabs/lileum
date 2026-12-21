@@ -1,4 +1,4 @@
-use crate::lattice::arithmetic::{CycloRing, ExtensionField, F32, decomposition::Digit};
+use crate::lattice::arithmetic::{CycloRing, ExtensionField, F32, decomposition::Digit, p32};
 use alloc::vec;
 use ark_serialize::CanonicalSerialize;
 use common::power_of_two_vec::Pow2Vec;
@@ -59,13 +59,13 @@ impl<const D: usize, const N: usize> EncodedCommit<D, N> {
 impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
     pub fn commit_encoded(&self, vector: &Pow2Vec<F32>) -> EncodedCommit<D, N> {
         assert_eq!(vector.inner().len() % D, 0);
-        assert_eq!(vector.inner().len() * F32::DIGITS, self.0.inner().len() * D);
+        assert_eq!(vector.inner().len() * p32::DIGITS, self.0.inner().len() * D);
 
         let mut v = Vec::new();
-        for chunk in vector.inner().chunks_exact(D) {
-            let digits: Vec<[Digit; F32::DIGITS]> = chunk.iter().map(|x| x.decompose()).collect();
-            let digits: [[Digit; F32::DIGITS]; D] = digits.try_into().unwrap();
-            for i in 0..F32::DIGITS {
+        for chunk in vector.inner().as_chunks::<D>().0 {
+            let digits: Vec<[Digit; p32::DIGITS]> = chunk.iter().map(p32::decompose).collect();
+            let digits: [[Digit; p32::DIGITS]; D] = digits.try_into().unwrap();
+            for i in 0..p32::DIGITS {
                 let elem = CycloRing::from_digits(digits.each_ref().map(|digits| digits[i]));
                 v.push(elem);
             }
@@ -93,7 +93,7 @@ impl<const D: usize, const N: usize> Relation for DeCommit<D, N> {
         if witness.inner().len() % D != 0 {
             return false;
         }
-        if witness.inner().len() * F32::DIGITS != structure.0.inner().len() * D {
+        if witness.inner().len() * p32::DIGITS != structure.0.inner().len() * D {
             return false;
         }
 
@@ -152,7 +152,10 @@ impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
         self.outer_matrix.commit_encoded(&outer_vector)
     }
 
-    pub fn commit(&self, vector: &Pow2Vec<F32>) -> TwoLayerCommit<D, N> {
+    pub fn commit(&self, vector: &Pow2Vec<F32>) -> TwoLayerCommit<D, N>
+    where
+        F32: Clone,
+    {
         let Self {
             blocks,
             inner_matrix,

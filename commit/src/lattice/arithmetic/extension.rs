@@ -1,4 +1,5 @@
 use crate::lattice::arithmetic::F32;
+use ark_ff::Field;
 use core::ops::{Add, AddAssign, Mul, MulAssign, Sub, SubAssign};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

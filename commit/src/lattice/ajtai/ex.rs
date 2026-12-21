@@ -1,6 +1,6 @@
 use crate::lattice::{
     ajtai::{OpenInstance, TwoLayerDeCommit, TwoLayerPcs},
-    arithmetic::{ExtensionField, F32, F32Field},
+    arithmetic::{ExtensionField, F32},
 };
 use common::power_of_two_vec::Pow2Vec;
 use reduction::{
@@ -47,7 +47,10 @@ pub fn eval_ex_on_ex(mle: Pow2Vec<ExtensionField>, point: &[ExtensionField]) -> 
     }
 }
 
-impl<const D: usize, const N: usize> Relation for BaseOpen<D, N> {
+impl<const D: usize, const N: usize> Relation for BaseOpen<D, N>
+where
+    F32: Clone,
+{
     type Structure = TwoLayerPcs<D, N>;
 
     type Instance = OpenInstance<D, N>;
@@ -76,7 +79,10 @@ impl<const D: usize, const N: usize> Relation for BaseOpen<D, N> {
 #[derive(Clone, Copy, Debug)]
 pub struct ExtensionOpen<const D: usize, const N: usize>;
 
-impl<const D: usize, const N: usize> Relation for ExtensionOpen<D, N> {
+impl<const D: usize, const N: usize> Relation for ExtensionOpen<D, N>
+where
+    F32: Clone,
+{
     type Structure = TwoLayerPcs<D, N>;
 
     type Instance = OpenInstance<D, N>;
@@ -109,7 +115,7 @@ impl<const D: usize, const N: usize> Relation for ExtensionOpen<D, N> {
 /// an opening of an extension valued polynomial at an extension point.
 pub struct ExtensionOpening<const D: usize, const N: usize>;
 
-impl<const D: usize, const N: usize> Reduction<F32Field, BaseOpen<D, N>, ExtensionOpen<D, N>>
+impl<const D: usize, const N: usize> Reduction<F32, BaseOpen<D, N>, ExtensionOpen<D, N>>
     for ExtensionOpening<D, N>
 {
     type ProverKey = ();
@@ -141,20 +147,20 @@ impl<const D: usize, const N: usize> Reduction<F32Field, BaseOpen<D, N>, Extensi
         todo!()
     }
 
-    fn prove<S: Duplex<F32Field>>(
+    fn prove<S: Duplex<F32>>(
         _key: &Self::ProverKey,
         _instance: OpenInstance<D, N>,
         _witness: Pow2Vec<F32>,
-        _transcript: &mut Transcript<F32Field, S>,
+        _transcript: &mut Transcript<F32, S>,
     ) -> ProverOutput<ExtensionOpen<D, N>, Self::Proof> {
         todo!()
     }
 
-    fn verify<S: Duplex<F32Field>>(
+    fn verify<S: Duplex<F32>>(
         _key: &Self::VerifierKey,
         _instance: OpenInstance<D, N>,
         _proof: GuardedProof<Self::Proof>,
-        _transcript: &mut VerifierTranscript<F32Field, S>,
+        _transcript: &mut VerifierTranscript<F32, S>,
     ) -> Result<OpenInstance<D, N>, Self::Error> {
         todo!()
     }
