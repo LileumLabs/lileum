@@ -2,7 +2,7 @@ use crate::lattice::arithmetic::{CycloRing, ExtensionField, F32, decomposition::
 use alloc::vec;
 use ark_serialize::CanonicalSerialize;
 use common::power_of_two_vec::Pow2Vec;
-use reduction::Relation;
+use reduction::{Message, NoError, Relation};
 use vec::Vec;
 
 mod argument;
@@ -32,6 +32,24 @@ impl<const D: usize, const N: usize> AjtaiMatix<D, N> {
     }
 }
 
+impl<const D: usize, const N: usize> Message<F32> for AjtaiCommitment<D, N> {
+    type Params = ();
+
+    type Error = NoError;
+
+    fn len(_: &()) -> usize {
+        D * N
+    }
+
+    fn to_field_elements(&self, _: &()) -> Result<Vec<F32>, Self::Error> {
+        Ok(self
+            .0
+            .into_iter()
+            .flat_map(|x| x.to_field_elements())
+            .collect())
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct EncodedCommit<const D: usize, const N: usize>(AjtaiCommitment<D, N>);
 
@@ -53,6 +71,20 @@ impl<const D: usize, const N: usize> EncodedCommit<D, N> {
     /// Homomorphic commitment mul.
     pub(crate) fn hmul(self, _scalar: &CycloRing<D>) -> Self {
         todo!()
+    }
+}
+
+impl<const D: usize, const N: usize> Message<F32> for EncodedCommit<D, N> {
+    type Params = ();
+
+    type Error = NoError;
+
+    fn len(params: &Self::Params) -> usize {
+        AjtaiCommitment::<D, N>::len(params)
+    }
+
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32>, Self::Error> {
+        self.0.to_field_elements(params)
     }
 }
 
@@ -125,6 +157,20 @@ impl<const D: usize, const N: usize> CanonicalSerialize for TwoLayerPcs<D, N> {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TwoLayerCommit<const D: usize, const N: usize>(EncodedCommit<D, N>);
+
+impl<const D: usize, const N: usize> Message<F32> for TwoLayerCommit<D, N> {
+    type Params = ();
+
+    type Error = NoError;
+
+    fn len(params: &Self::Params) -> usize {
+        EncodedCommit::<D, N>::len(params)
+    }
+
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32>, Self::Error> {
+        self.0.to_field_elements(params)
+    }
+}
 
 impl<const D: usize, const N: usize> TwoLayerPcs<D, N> {
     /// Block size in number of ring elements.
