@@ -1,5 +1,5 @@
 use crate::lattice::arithmetic::F32;
-use ark_ff::Field;
+use ark_ff::{Field, Fp2, Fp2Config, Fp4, Fp4Config, MontFp};
 use core::ops::{Add, AddAssign, Mul, MulAssign, Sub, SubAssign};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,3 +110,37 @@ impl Mul<F32> for ExtensionField {
         self * b
     }
 }
+
+pub struct E2Config;
+
+impl Fp2Config for E2Config {
+    type Fp = F32;
+
+    //TODO: check
+    // B
+    const NONRESIDUE: Self::Fp = MontFp!("3");
+
+    //TODO: check
+    // 1 , -1
+    const FROBENIUS_COEFF_FP2_C1: &'static [Self::Fp] = &[MontFp!("1"), MontFp!("-1")];
+}
+
+pub type E2 = Fp2<E2Config>;
+
+pub struct E4config;
+
+impl Fp4Config for E4config {
+    type Fp2Config = E2Config;
+
+    // TODO: check
+    // 0 , 1
+    const NONRESIDUE: Fp2<Self::Fp2Config> = E2::new(MontFp!("0"), MontFp!("1"));
+
+    //TODO:
+    // 1, t, -1, -t
+    // for t = B^(p-1)/4
+    const FROBENIUS_COEFF_FP4_C1: &'static [<Self::Fp2Config as Fp2Config>::Fp] =
+        &[MontFp!("1"), MontFp!("1"), MontFp!("1"), MontFp!("1")];
+}
+
+pub type E4 = Fp4<E4config>;

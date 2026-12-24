@@ -6,5 +6,5 @@ mod p128;
 pub mod p32;
 
 pub use cyclotomic::CycloRing;
-pub use extension::ExtensionField;
+pub use extension::{E4, ExtensionField};
 pub use p32::F32;
