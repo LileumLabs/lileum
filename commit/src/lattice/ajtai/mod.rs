@@ -7,6 +7,7 @@ use vec::Vec;
 
 mod argument;
 pub mod ex;
+mod oracles;
 
 #[derive(Clone, Debug)]
 pub struct AjtaiMatix<const D: usize, const N: usize>(Pow2Vec<[CycloRing<D>; N]>);
