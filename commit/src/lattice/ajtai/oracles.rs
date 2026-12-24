@@ -1,21 +1,26 @@
 use crate::lattice::{
-    ajtai::{EncodedCommit, TwoLayerCommit},
+    ajtai::{EncodedCommit, OpenInstance, TwoLayerCommit, argument::AjtaiSqrtOpen},
     arithmetic::{E4, F32},
 };
 use alloc::vec;
 use alloc::{rc::Rc, vec::IntoIter, vec::Vec};
 use ark_ff::Field;
+use ark_serialize::CanonicalSerialize;
 use core::fmt::Debug;
-use reduction::{Message, NoError};
-use sumcheck::evals::EvalsExt;
+use reduction::{
+    GuardedProof, Message, NoError, ProverOutput, Reduction, Transcript, TranscriptBuilder,
+    VerifierTranscript,
+};
+use sponge::sponge::Duplex;
 use sumcheck::{
-    MultiPoint, Var,
+    MultiPoint, OracleQueryInstance, Var,
     evals::{Evals, EvalsCore, Mles},
     oracles::{EvalLocation, Oracle, SumcheckFunction, partial::Nature},
 };
+use sumcheck::{evals::EvalsExt, oracles::QueryRelation};
 use sumcheck_derive::EvalsCore;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug, CanonicalSerialize)]
 struct AjtaiOracle<const N: usize, const D: usize> {
     vars: usize,
 }
@@ -83,13 +88,13 @@ where
 {
     type Function = AjtaiOracleEvals<()>;
 
-    type Instance = TwoLayerCommit<N, D>;
+    type Instance = TwoLayerCommit<D, N>;
 
     type Witness = Vec<AjtaiOracleEvals<E4>>;
 
     type Nature = AjtaiNature;
 
-    fn instance_evals(_: &TwoLayerCommit<N, D>) -> Mles<Self::Function, E4> {
+    fn instance_evals(_: &TwoLayerCommit<D, N>) -> Mles<Self::Function, E4> {
         AjtaiOracleEvals {
             eq: E4::ZERO,
             g: E4::ZERO,
@@ -128,6 +133,60 @@ where
     }
 
     fn natures(&self) -> Mles<Self::Function, Self::Nature> {
+        todo!()
+    }
+}
+
+struct AjtaiQueryReduction<const N: usize, const D: usize>;
+
+impl<const N: usize, const D: usize>
+    Reduction<E4, QueryRelation<E4, AjtaiOracle<N, D>>, AjtaiSqrtOpen<D, N>>
+    for AjtaiQueryReduction<N, D>
+{
+    type ProverKey = AjtaiOracle<N, D>;
+
+    type VerifierKey = AjtaiOracle<N, D>;
+
+    type Proof = ();
+
+    type Error = ();
+
+    type Params = ();
+
+    fn transcript_pattern(
+        _key: &Self::VerifierKey,
+        _builder: TranscriptBuilder,
+    ) -> TranscriptBuilder {
+        todo!()
+    }
+
+    fn verifier_key(structure: &AjtaiOracle<N, D>) -> Self::VerifierKey {
+        *structure
+    }
+
+    fn key_pair(structure: &AjtaiOracle<N, D>) -> (Self::VerifierKey, Self::ProverKey) {
+        (*structure, *structure)
+    }
+
+    fn params(key: &Self::VerifierKey) -> Self::Params {
+        let _ = key;
+    }
+
+    fn prove<S: Duplex<E4>>(
+        _key: &Self::ProverKey,
+        _instance: OracleQueryInstance<E4, TwoLayerCommit<D, N>>,
+        _witness: Vec<AjtaiOracleEvals<E4>>,
+        _transcript: &mut Transcript<E4, S>,
+    ) -> ProverOutput<AjtaiSqrtOpen<D, N>, Self::Proof> {
+        todo!()
+    }
+
+    fn verify<S: Duplex<E4>>(
+        _key: &Self::VerifierKey,
+        _instance: OracleQueryInstance<E4, TwoLayerCommit<D, N>>,
+        _proof: GuardedProof<Self::Proof>,
+        _transcript: &mut VerifierTranscript<E4, S>,
+    ) -> Result<OpenInstance<D, N>, Self::Error> {
         todo!()
     }
 }
