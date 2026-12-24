@@ -144,3 +144,16 @@ impl Fp4Config for E4config {
 }
 
 pub type E4 = Fp4<E4config>;
+
+impl From<E4> for ExtensionField {
+    fn from(value: E4) -> Self {
+        let _ = value;
+        todo!()
+    }
+}
+
+impl Into<E4> for ExtensionField {
+    fn into(self) -> E4 {
+        todo!()
+    }
+}
