@@ -1,6 +1,7 @@
 use crate::lattice::arithmetic::F32;
 use ark_ff::{Field, Fp2, Fp2Config, Fp4, Fp4Config, MontFp};
 use core::ops::{Add, AddAssign, Mul, MulAssign, Sub, SubAssign};
+use reduction::{Message, NoError};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ExtensionField([F32; 4]);
@@ -13,6 +14,20 @@ impl ExtensionField {
 
     pub fn as_elements(&self) -> &[F32; 4] {
         &self.0
+    }
+}
+
+impl Message<F32> for ExtensionField {
+    type Params = ();
+
+    type Error = NoError;
+
+    fn len(_: &Self::Params) -> usize {
+        ExtensionField::DEGREE
+    }
+
+    fn to_field_elements(&self, _: &Self::Params) -> Result<alloc::vec::Vec<F32>, Self::Error> {
+        Ok(self.0.to_vec())
     }
 }
 
