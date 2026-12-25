@@ -1,7 +1,7 @@
 use crate::lattice::{
     ajtai::{
         EncodedCommit, OpenInstance, TwoLayerDeCommit, TwoLayerPcs,
-        ex::{ExtensionOpening, eval_on_ext},
+        ex::{self, ExtensionOpening, eval_on_ext},
     },
     arithmetic::{CycloRing, F32, multilinear::RingValuedMle},
 };
@@ -16,7 +16,10 @@ use sponge::sponge::Duplex;
 
 pub struct AjtaiSqrtOpen<const D: usize, const N: usize>;
 
-impl<const D: usize, const N: usize> Relation for AjtaiSqrtOpen<D, N> {
+impl<const D: usize, const N: usize> Relation for AjtaiSqrtOpen<D, N>
+where
+    F32: Field,
+{
     type Structure = TwoLayerPcs<D, N>;
 
     type Instance = OpenInstance<D, N>;
@@ -104,6 +107,7 @@ impl<const D: usize> FoldedBlock<D> {
 pub struct Proof<const D: usize, const N: usize> {
     blocks: Blocks<D, N>,
     folded_witness: FoldedBlock<D>,
+    eor: ex::Proof,
 }
 
 fn fold_challenges<const D: usize, const N: usize>(chall: F32, blocks: usize) -> Vec<CycloRing<D>> {
@@ -154,7 +158,7 @@ where
         let ProverOutput {
             instance,
             witness,
-            proof: (),
+            proof: eor,
         } = ExtensionOpening::prove(&(), instance, witness, transcript);
 
         let OpenInstance {
@@ -186,6 +190,7 @@ where
         let proof = Proof {
             blocks,
             folded_witness,
+            eor,
         };
 
         ProverOutput {
@@ -207,7 +212,13 @@ where
             commit,
             point,
             eval,
-        } = ExtensionOpening::verify(&(), instance, GuardedProof::empty(), transcript).unwrap();
+        } = ExtensionOpening::verify(
+            &(),
+            instance,
+            proof.clone().map(|proof| proof.eor),
+            transcript,
+        )
+        .unwrap();
 
         let (
             Blocks {

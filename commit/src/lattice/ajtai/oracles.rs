@@ -21,12 +21,12 @@ use sumcheck::{evals::EvalsExt, oracles::QueryRelation};
 use sumcheck_derive::EvalsCore;
 
 #[derive(Clone, Copy, Debug, CanonicalSerialize)]
-struct AjtaiOracle<const N: usize, const D: usize> {
+pub struct AjtaiOracle<const N: usize, const D: usize> {
     vars: usize,
 }
 
 #[derive(Clone, Copy, Debug)]
-enum AjtaiNature {
+pub enum AjtaiNature {
     Eq,
     G,
 }
@@ -43,7 +43,7 @@ impl From<AjtaiNature> for EvalLocation {
 impl Nature for AjtaiNature {}
 
 #[derive(Clone, Copy, Debug, EvalsCore)]
-struct AjtaiOracleEvals<V: Debug + Clone> {
+pub struct AjtaiOracleEvals<V: Debug + Clone> {
     eq: V,
     g: V,
 }

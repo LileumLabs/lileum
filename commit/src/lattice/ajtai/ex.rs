@@ -1,13 +1,15 @@
 use crate::lattice::{
-    ajtai::{OpenInstance, TwoLayerDeCommit, TwoLayerPcs},
-    arithmetic::{ExtensionField, F32},
+    ajtai::{OpenInstance, TwoLayerDeCommit, TwoLayerPcs, oracles::AjtaiOracle},
+    arithmetic::{E4, ExtensionField, F32},
 };
+use ark_ff::Field;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::{
     GuardedProof, ProverOutput, Reduction, Relation, Transcript, TranscriptBuilder,
     VerifierTranscript,
 };
 use sponge::sponge::Duplex;
+use sumcheck::SumcheckInstance;
 
 #[derive(Clone, Copy, Debug)]
 pub struct BaseOpen<const D: usize, const N: usize>;
@@ -115,14 +117,21 @@ where
 /// an opening of an extension valued polynomial at an extension point.
 pub struct ExtensionOpening<const D: usize, const N: usize>;
 
+#[derive(Clone, Debug)]
+pub struct Proof {
+    colum_partials: [ExtensionField; 4],
+}
+
 impl<const D: usize, const N: usize> Reduction<F32, BaseOpen<D, N>, ExtensionOpen<D, N>>
     for ExtensionOpening<D, N>
+where
+    F32: Field,
 {
     type ProverKey = ();
 
     type VerifierKey = ();
 
-    type Proof = ();
+    type Proof = Proof;
 
     type Error = ();
 
@@ -158,10 +167,50 @@ impl<const D: usize, const N: usize> Reduction<F32, BaseOpen<D, N>, ExtensionOpe
 
     fn verify<S: Duplex<F32>>(
         _key: &Self::VerifierKey,
-        _instance: OpenInstance<D, N>,
-        _proof: GuardedProof<Self::Proof>,
-        _transcript: &mut VerifierTranscript<F32, S>,
+        instance: OpenInstance<D, N>,
+        proof: GuardedProof<Self::Proof>,
+        transcript: &mut VerifierTranscript<F32, S>,
     ) -> Result<OpenInstance<D, N>, Self::Error> {
+        let OpenInstance {
+            commit,
+            point,
+            eval,
+        } = instance;
+
+        //TODO: parameterize
+        let point_low = &point[0..2];
+        // let point_high = &point[2..];
+
+        let (column_partials, challenges) = transcript
+            .receive_message(|proof| proof.colum_partials, &proof, &())
+            .unwrap();
+
+        if eval_ex_on_ex(Pow2Vec::new(column_partials.to_vec()), point_low) != eval {
+            return Err(());
+        }
+
+        // to fold the 4 sumcheck claims into 1.
+        let challenges: [F32; 4] = challenges;
+        let challenge = pack(Pow2Vec::new(challenges.to_vec()));
+        assert_eq!(challenge.inner().len(), 1);
+        let challenge: E4 = challenge.into_inner()[0].into();
+
+        let row_partials = transpose(column_partials);
+        let row_partials: [E4; 4] = row_partials.map(Into::into);
+
+        let sum = row_partials
+            .iter()
+            .fold(E4::ZERO, |acc, partial| acc * challenge + partial);
+
+        let instance = SumcheckInstance::<E4, AjtaiOracle<N, D>>::new(sum, commit);
+
+        let _ = instance;
+
         todo!()
     }
+}
+
+fn transpose(column_partials: [ExtensionField; 4]) -> [ExtensionField; 4] {
+    let _ = column_partials;
+    todo!()
 }
