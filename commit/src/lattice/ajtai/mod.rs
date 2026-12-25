@@ -7,6 +7,7 @@ use vec::Vec;
 
 mod argument;
 pub mod ex;
+mod ex_transcript;
 mod oracles;
 
 #[derive(Clone, Debug)]
