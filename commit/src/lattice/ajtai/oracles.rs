@@ -14,10 +14,9 @@ use reduction::{
 use sponge::sponge::Duplex;
 use sumcheck::{
     MultiPoint, OracleQueryInstance, Var,
-    evals::{Evals, EvalsCore, Mles},
-    oracles::{EvalLocation, Oracle, SumcheckFunction, partial::Nature},
+    evals::{Evals, EvalsCore, EvalsExt, Mles},
+    oracles::{EvalLocation, Oracle, QueryRelation, SumcheckFunction, partial::Nature},
 };
-use sumcheck::{evals::EvalsExt, oracles::QueryRelation};
 use sumcheck_derive::EvalsCore;
 
 #[derive(Clone, Copy, Debug, CanonicalSerialize)]
@@ -44,7 +43,9 @@ impl Nature for AjtaiNature {}
 
 #[derive(Clone, Copy, Debug, EvalsCore)]
 pub struct AjtaiOracleEvals<V: Debug + Clone> {
-    eq: V,
+    /// An = eq(r,x) split by E coordinate and then folded back with a challenge.
+    an: V,
+    /// Original committed polynomial packed into E.
     g: V,
 }
 
@@ -55,14 +56,14 @@ impl SumcheckFunction<E4> for AjtaiOracleEvals<()> {
 
     fn natures() -> Self::Mles<Self::Natures> {
         AjtaiOracleEvals {
-            eq: AjtaiNature::Eq,
+            an: AjtaiNature::Eq,
             g: AjtaiNature::G,
         }
     }
 
     fn function<V: Var<E4> + Debug>(_: &(), evals: &AjtaiOracleEvals<V>) -> V {
-        let AjtaiOracleEvals { eq, g } = evals.clone();
-        eq * g
+        let AjtaiOracleEvals { an, g } = evals.clone();
+        an * g
     }
 }
 
@@ -85,11 +86,17 @@ impl<const D: usize, const N: usize> Message<E4> for TwoLayerCommit<D, N> {
 pub struct AjtaiOracleInstance<const N: usize, const D: usize> {
     commit: TwoLayerCommit<D, N>,
     eval_point: Vec<E4>,
+    //TODO: maybe sample 2 and folde with eq.
+    challenge: E4,
 }
 
 impl<const N: usize, const D: usize> AjtaiOracleInstance<N, D> {
-    pub fn new(commit: TwoLayerCommit<D, N>, eval_point: Vec<E4>) -> Self {
-        Self { commit, eval_point }
+    pub fn new(commit: TwoLayerCommit<D, N>, eval_point: Vec<E4>, challenge: E4) -> Self {
+        Self {
+            commit,
+            eval_point,
+            challenge,
+        }
     }
 }
 
@@ -99,11 +106,16 @@ impl<const N: usize, const D: usize> Message<F32> for AjtaiOracleInstance<N, D> 
     type Error = ();
 
     fn len(params: &Self::Params) -> usize {
-        <TwoLayerCommit<D, N> as Message<F32>>::len(&()) + params * E4::extension_degree() as usize
+        <TwoLayerCommit<D, N> as Message<F32>>::len(&())
+            + (params + 1) * E4::extension_degree() as usize
     }
 
     fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32>, Self::Error> {
-        let Self { commit, eval_point } = self;
+        let Self {
+            commit,
+            eval_point,
+            challenge,
+        } = self;
         let Ok(mut elems) = commit.to_field_elements(&());
         if eval_point.len() != *params {
             return Err(());
@@ -111,6 +123,7 @@ impl<const N: usize, const D: usize> Message<F32> for AjtaiOracleInstance<N, D> 
         for var in eval_point {
             elems.extend(var.to_base_prime_field_elements());
         }
+        elems.extend(challenge.to_base_prime_field_elements());
         Ok(elems)
     }
 }
@@ -121,16 +134,21 @@ impl<const N: usize, const D: usize> Message<E4> for AjtaiOracleInstance<N, D> {
     type Error = ();
 
     fn len(params: &Self::Params) -> usize {
-        <TwoLayerCommit<D, N> as Message<E4>>::len(&()) + params
+        <TwoLayerCommit<D, N> as Message<E4>>::len(&()) + params + 1
     }
 
     fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<E4>, Self::Error> {
-        let Self { commit, eval_point } = self;
+        let Self {
+            commit,
+            eval_point,
+            challenge,
+        } = self;
         let Ok(mut elems) = commit.to_field_elements(&());
         if eval_point.len() != *params {
             return Err(());
         }
         elems.extend(eval_point);
+        elems.push(*challenge);
         Ok(elems)
     }
 }
@@ -150,14 +168,14 @@ where
 
     fn instance_evals(_: &AjtaiOracleInstance<N, D>) -> Mles<Self::Function, E4> {
         AjtaiOracleEvals {
-            eq: E4::ZERO,
+            an: E4::ZERO,
             g: E4::ZERO,
         }
     }
 
     fn structure(&self) -> Rc<Vec<Mles<Self::Function, E4>>> {
         let zero = AjtaiOracleEvals {
-            eq: E4::ZERO,
+            an: E4::ZERO,
             g: E4::ZERO,
         };
         Rc::new(vec![zero; 1 << self.vars])

@@ -206,7 +206,7 @@ where
             .fold(E4::ZERO, |acc, partial| acc * challenge + partial);
 
         let point = point_high.iter().map(|x| (*x).into()).collect();
-        let oracle_instance = AjtaiOracleInstance::new(commit, point);
+        let oracle_instance = AjtaiOracleInstance::new(commit, point, challenge);
         let instance = SumcheckInstance::<E4, AjtaiOracle<N, D>>::new(sum, oracle_instance);
 
         let _ = instance;
