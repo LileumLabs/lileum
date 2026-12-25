@@ -1,18 +1,21 @@
 use crate::lattice::{
     ajtai::{
         OpenInstance, TwoLayerDeCommit, TwoLayerPcs,
-        oracles::{AjtaiOracle, AjtaiOracleInstance},
+        ex_transcript::ex_verifier_transcript,
+        oracles::{AjtaiOracle, AjtaiOracleInstance, AjtaiQueryReduction},
     },
     arithmetic::{E4, ExtensionField, F32},
 };
+use alloc::vec::Vec;
 use ark_ff::Field;
+use ark_serialize::CanonicalSerialize;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::{
     GuardedProof, ProverOutput, Reduction, Relation, Transcript, TranscriptBuilder,
     VerifierTranscript,
 };
 use sponge::sponge::Duplex;
-use sumcheck::SumcheckInstance;
+use sumcheck::{SumcheckInstance, SumcheckMessage, SumcheckReduction, SumcheckVerifierKey};
 
 #[derive(Clone, Copy, Debug)]
 pub struct BaseOpen<const D: usize, const N: usize>;
@@ -123,6 +126,13 @@ pub struct ExtensionOpening<const D: usize, const N: usize>;
 #[derive(Clone, Debug)]
 pub struct Proof {
     colum_partials: [ExtensionField; 4],
+    sumcheck: Vec<SumcheckMessage<E4>>,
+}
+
+#[derive(Clone, Debug, CanonicalSerialize)]
+pub struct VerifierKey<const D: usize, const N: usize> {
+    sumcheck: SumcheckVerifierKey<E4, AjtaiOracle<N, D>>,
+    oracle: AjtaiOracle<N, D>,
 }
 
 impl<const D: usize, const N: usize> Reduction<F32, BaseOpen<D, N>, ExtensionOpen<D, N>>
@@ -132,7 +142,7 @@ where
 {
     type ProverKey = ();
 
-    type VerifierKey = ();
+    type VerifierKey = VerifierKey<D, N>;
 
     type Proof = Proof;
 
@@ -147,8 +157,14 @@ where
         todo!()
     }
 
-    fn verifier_key(_structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
-        todo!()
+    fn verifier_key(structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
+        let domain_size = structure.block_size() * structure.blocks;
+        let packed_domain_size = domain_size / E4::extension_degree() as usize;
+        let vars = packed_domain_size.ilog2() as usize;
+
+        let oracle = AjtaiOracle::<N, D>::new(vars);
+        let sumcheck = SumcheckReduction::verifier_key(&oracle);
+        VerifierKey { sumcheck, oracle }
     }
 
     fn key_pair(_structure: &TwoLayerPcs<D, N>) -> (Self::VerifierKey, Self::ProverKey) {
@@ -169,7 +185,7 @@ where
     }
 
     fn verify<S: Duplex<F32>>(
-        _key: &Self::VerifierKey,
+        key: &Self::VerifierKey,
         instance: OpenInstance<D, N>,
         proof: GuardedProof<Self::Proof>,
         transcript: &mut VerifierTranscript<F32, S>,
@@ -209,9 +225,21 @@ where
         let oracle_instance = AjtaiOracleInstance::new(commit, point, challenge);
         let instance = SumcheckInstance::<E4, AjtaiOracle<N, D>>::new(sum, oracle_instance);
 
-        let _ = instance;
+        let sumcheck_proof = proof.map(|proof| proof.sumcheck);
 
-        todo!()
+        let mut ex_tr = ex_verifier_transcript::<S>();
+        let query_instance =
+            SumcheckReduction::verify(&key.sumcheck, instance, sumcheck_proof, &mut ex_tr).unwrap();
+
+        let e = AjtaiQueryReduction::verify(
+            &key.oracle,
+            query_instance,
+            GuardedProof::empty(),
+            &mut ex_tr,
+        )
+        .unwrap();
+
+        Ok(e)
     }
 }
 

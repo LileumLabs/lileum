@@ -5,7 +5,7 @@ use sponge::sponge::Duplex;
 
 use crate::lattice::arithmetic::{E4, F32};
 
-struct ExDuplex<S: Duplex<F32>>(S);
+pub struct ExDuplex<S: Duplex<F32>>(S);
 
 impl<S: Duplex<F32>> Duplex<E4> for ExDuplex<S> {
     type Initializer = S::Initializer;

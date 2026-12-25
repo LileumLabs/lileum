@@ -24,6 +24,12 @@ pub struct AjtaiOracle<const N: usize, const D: usize> {
     vars: usize,
 }
 
+impl<const N: usize, const D: usize> AjtaiOracle<N, D> {
+    pub fn new(vars: usize) -> Self {
+        Self { vars }
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub enum AjtaiNature {
     Eq,
@@ -211,7 +217,7 @@ where
     }
 }
 
-struct AjtaiQueryReduction<const N: usize, const D: usize>;
+pub struct AjtaiQueryReduction<const N: usize, const D: usize>;
 
 impl<const N: usize, const D: usize>
     Reduction<E4, QueryRelation<E4, AjtaiOracle<N, D>>, AjtaiSqrtOpen<D, N>>

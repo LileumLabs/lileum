@@ -7,6 +7,7 @@ use crate::lattice::{
 };
 use alloc::vec::Vec;
 use ark_ff::Field;
+use ark_serialize::CanonicalSerialize;
 use common::power_of_two_vec::Pow2Vec;
 use reduction::{
     GuardedProof, Message, ProverOutput, Reduction, Relation, Transcript, TranscriptBuilder,
@@ -115,13 +116,19 @@ fn fold_challenges<const D: usize, const N: usize>(chall: F32, blocks: usize) ->
     todo!()
 }
 
+#[derive(Clone, Debug, CanonicalSerialize)]
+pub struct VerifierKey<const D: usize, const N: usize> {
+    pcs: TwoLayerPcs<D, N>,
+    eor: ex::VerifierKey<D, N>,
+}
+
 impl<const D: usize, const N: usize> Reduction<F32, AjtaiSqrtOpen<D, N>, ()> for AjtaiSqrtOpen<D, N>
 where
     F32: Field,
 {
     type ProverKey = TwoLayerPcs<D, N>;
 
-    type VerifierKey = TwoLayerPcs<D, N>;
+    type VerifierKey = VerifierKey<D, N>;
 
     type Proof = Proof<D, N>;
 
@@ -134,17 +141,21 @@ where
         builder: TranscriptBuilder,
     ) -> TranscriptBuilder {
         builder
-            .subprotocol::<ExtensionOpening<D, N>, _, _, _>(&())
-            .round::<F32, Blocks<D, N>, 1>(&key.blocks)
-            .round::<F32, FoldedBlock<D>, 0>(&key.block_size())
+            .subprotocol::<ExtensionOpening<D, N>, _, _, _>(&key.eor)
+            .round::<F32, Blocks<D, N>, 1>(&key.pcs.blocks)
+            .round::<F32, FoldedBlock<D>, 0>(&key.pcs.block_size())
     }
 
     fn verifier_key(structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
-        structure.clone()
+        let eor = ExtensionOpening::verifier_key(structure);
+        let pcs = structure.clone();
+
+        VerifierKey { eor, pcs }
     }
 
     fn key_pair(structure: &TwoLayerPcs<D, N>) -> (Self::VerifierKey, Self::ProverKey) {
-        (structure.clone(), structure.clone())
+        let verifier_key = Self::verifier_key(structure);
+        (verifier_key, structure.clone())
     }
 
     fn params(_key: &Self::VerifierKey) -> Self::Params {}
@@ -206,14 +217,14 @@ where
         proof: GuardedProof<Self::Proof>,
         transcript: &mut VerifierTranscript<F32, S>,
     ) -> Result<(), Self::Error> {
-        let blocks = key.blocks;
+        let blocks = key.pcs.blocks;
 
         let OpenInstance {
             commit,
             point,
             eval,
         } = ExtensionOpening::verify(
-            &(),
+            &key.eor,
             instance,
             proof.clone().map(|proof| proof.eor),
             transcript,
@@ -231,7 +242,7 @@ where
             .unwrap();
 
         // Decommit outer commit
-        if commit.0 != key.commit_commits(block_commitments.clone()) {
+        if commit.0 != key.pcs.commit_commits(block_commitments.clone()) {
             return Err(());
         }
 
@@ -267,7 +278,7 @@ where
             .unwrap();
 
         // Decommit and evaluate folded commitment, then compare with folded eval.
-        if key.inner_matrix.commit(&folded_block.0) != folded_commit.0 {
+        if key.pcs.inner_matrix.commit(&folded_block.0) != folded_commit.0 {
             return Err(());
         }
 
