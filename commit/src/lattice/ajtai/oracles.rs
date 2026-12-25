@@ -81,6 +81,60 @@ impl<const D: usize, const N: usize> Message<E4> for TwoLayerCommit<D, N> {
     }
 }
 
+#[derive(Clone, Debug)]
+pub struct AjtaiOracleInstance<const N: usize, const D: usize> {
+    commit: TwoLayerCommit<D, N>,
+    eval_point: Vec<E4>,
+}
+
+impl<const N: usize, const D: usize> AjtaiOracleInstance<N, D> {
+    pub fn new(commit: TwoLayerCommit<D, N>, eval_point: Vec<E4>) -> Self {
+        Self { commit, eval_point }
+    }
+}
+
+impl<const N: usize, const D: usize> Message<F32> for AjtaiOracleInstance<N, D> {
+    type Params = usize;
+
+    type Error = ();
+
+    fn len(params: &Self::Params) -> usize {
+        <TwoLayerCommit<D, N> as Message<F32>>::len(&()) + params * E4::extension_degree() as usize
+    }
+
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<F32>, Self::Error> {
+        let Self { commit, eval_point } = self;
+        let Ok(mut elems) = commit.to_field_elements(&());
+        if eval_point.len() != *params {
+            return Err(());
+        }
+        for var in eval_point {
+            elems.extend(var.to_base_prime_field_elements());
+        }
+        Ok(elems)
+    }
+}
+
+impl<const N: usize, const D: usize> Message<E4> for AjtaiOracleInstance<N, D> {
+    type Params = usize;
+
+    type Error = ();
+
+    fn len(params: &Self::Params) -> usize {
+        <TwoLayerCommit<D, N> as Message<E4>>::len(&()) + params
+    }
+
+    fn to_field_elements(&self, params: &Self::Params) -> Result<Vec<E4>, Self::Error> {
+        let Self { commit, eval_point } = self;
+        let Ok(mut elems) = commit.to_field_elements(&());
+        if eval_point.len() != *params {
+            return Err(());
+        }
+        elems.extend(eval_point);
+        Ok(elems)
+    }
+}
+
 impl<const N: usize, const D: usize> Oracle<E4> for AjtaiOracle<N, D>
 where
     F32: Field,
@@ -88,13 +142,13 @@ where
 {
     type Function = AjtaiOracleEvals<()>;
 
-    type Instance = TwoLayerCommit<D, N>;
+    type Instance = AjtaiOracleInstance<N, D>;
 
     type Witness = Vec<AjtaiOracleEvals<E4>>;
 
     type Nature = AjtaiNature;
 
-    fn instance_evals(_: &TwoLayerCommit<D, N>) -> Mles<Self::Function, E4> {
+    fn instance_evals(_: &AjtaiOracleInstance<N, D>) -> Mles<Self::Function, E4> {
         AjtaiOracleEvals {
             eq: E4::ZERO,
             g: E4::ZERO,
@@ -117,7 +171,9 @@ where
         self.vars
     }
 
-    fn oracle_params(&self) {}
+    fn oracle_params(&self) -> usize {
+        self.vars
+    }
 
     fn eval(
         &self,
@@ -174,7 +230,7 @@ impl<const N: usize, const D: usize>
 
     fn prove<S: Duplex<E4>>(
         _key: &Self::ProverKey,
-        _instance: OracleQueryInstance<E4, TwoLayerCommit<D, N>>,
+        _instance: OracleQueryInstance<E4, AjtaiOracleInstance<N, D>>,
         _witness: Vec<AjtaiOracleEvals<E4>>,
         _transcript: &mut Transcript<E4, S>,
     ) -> ProverOutput<AjtaiSqrtOpen<D, N>, Self::Proof> {
@@ -183,7 +239,7 @@ impl<const N: usize, const D: usize>
 
     fn verify<S: Duplex<E4>>(
         _key: &Self::VerifierKey,
-        _instance: OracleQueryInstance<E4, TwoLayerCommit<D, N>>,
+        _instance: OracleQueryInstance<E4, AjtaiOracleInstance<N, D>>,
         _proof: GuardedProof<Self::Proof>,
         _transcript: &mut VerifierTranscript<E4, S>,
     ) -> Result<OpenInstance<D, N>, Self::Error> {

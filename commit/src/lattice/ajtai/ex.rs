@@ -1,5 +1,8 @@
 use crate::lattice::{
-    ajtai::{OpenInstance, TwoLayerDeCommit, TwoLayerPcs, oracles::AjtaiOracle},
+    ajtai::{
+        OpenInstance, TwoLayerDeCommit, TwoLayerPcs,
+        oracles::{AjtaiOracle, AjtaiOracleInstance},
+    },
     arithmetic::{E4, ExtensionField, F32},
 };
 use ark_ff::Field;
@@ -179,7 +182,7 @@ where
 
         //TODO: parameterize
         let point_low = &point[0..2];
-        // let point_high = &point[2..];
+        let point_high = &point[2..];
 
         let (column_partials, challenges) = transcript
             .receive_message(|proof| proof.colum_partials, &proof, &())
@@ -202,7 +205,9 @@ where
             .iter()
             .fold(E4::ZERO, |acc, partial| acc * challenge + partial);
 
-        let instance = SumcheckInstance::<E4, AjtaiOracle<N, D>>::new(sum, commit);
+        let point = point_high.iter().map(|x| (*x).into()).collect();
+        let oracle_instance = AjtaiOracleInstance::new(commit, point);
+        let instance = SumcheckInstance::<E4, AjtaiOracle<N, D>>::new(sum, oracle_instance);
 
         let _ = instance;
 
