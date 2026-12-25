@@ -167,8 +167,9 @@ impl From<E4> for ExtensionField {
     }
 }
 
-impl Into<E4> for ExtensionField {
-    fn into(self) -> E4 {
+impl From<ExtensionField> for E4 {
+    fn from(val: ExtensionField) -> Self {
+        let _ = val;
         todo!()
     }
 }
