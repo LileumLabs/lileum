@@ -115,6 +115,75 @@ impl<F: Field, S: Duplex<F>> Transcript<F, S> {
         [(); N].map(|_| self.sponge.squeeze().unwrap())
     }
 
+    fn squeeze_challenge<E>(&mut self) -> E
+    where
+        E: Field<BasePrimeField = F>,
+    {
+        let extension_degree = E::extension_degree();
+        let elems: Vec<F> = (0..extension_degree)
+            .map(|_| self.sponge.squeeze().unwrap())
+            .collect();
+        E::from_base_prime_field_elems(&elems).unwrap()
+    }
+
+    pub fn send_message_ex<E, M, const N: usize>(
+        &mut self,
+        message: &M,
+        params: &M::Params,
+    ) -> [E; N]
+    where
+        E: Field<BasePrimeField = F>,
+        M: Any + Message<E>,
+    {
+        let id = message.type_id();
+
+        let round = match self.rounds.next() {
+            Some(round) => round,
+            None => {
+                panic!("Unexpected Message");
+            }
+        };
+
+        let elems = match message.to_field_elements(params) {
+            Ok(elems) => elems,
+            Err(err) => {
+                panic!("Call to to_field_elements() returned error: \n {:?}", err);
+            }
+        };
+
+        let elems: Vec<F> = elems
+            .into_iter()
+            .flat_map(|e| e.to_base_prime_field_elements())
+            .collect();
+
+        let extension_degree = E::extension_degree() as usize;
+
+        assert_eq!(
+            id,
+            round.id,
+            "Unexpected type of message\n expected:\n {}\ngot:\n {} ",
+            round.name,
+            type_name::<M>()
+        );
+        assert_eq!(
+            elems.len(),
+            round.message_len,
+            "Unexpected number of elements"
+        );
+        assert_eq!(
+            extension_degree * N,
+            round.challenges,
+            "Unexpected number of challenges requested"
+        );
+
+        for elem in elems.into_iter() {
+            // This shouldn't fail as we are checking length before.
+            self.sponge.absorb(elem).unwrap();
+        }
+
+        [(); N].map(|_| self.squeeze_challenge())
+    }
+
     /// Receive challenge multivariate point from the verifier.
     pub fn point(&mut self) -> Vec<F> {
         let round = match self.rounds.next() {
@@ -130,6 +199,26 @@ impl<F: Field, S: Duplex<F>> Transcript<F, S> {
         );
         // Shouldn't fail as the length was checked.
         let challenges = (0..round.challenges).map(|_| self.sponge.squeeze().unwrap());
+        challenges.into_iter().collect()
+    }
+
+    pub fn point_ex<E>(&mut self) -> Vec<E>
+    where
+        E: Field<BasePrimeField = F>,
+    {
+        let round = match self.rounds.next() {
+            Some(round) => round,
+            None => {
+                panic!("Unexpected Message");
+            }
+        };
+        let id = TypeId::of::<PointRound>();
+        assert_eq!(
+            round.id, id,
+            "Requesting a point was not expected at this round"
+        );
+        // Shouldn't fail as the length was checked.
+        let challenges = (0..round.challenges).map(|_| self.squeeze_challenge());
         challenges.into_iter().collect()
     }
 
@@ -149,6 +238,17 @@ where
     F: Field,
     S: Duplex<F>,
 {
+    fn squeeze_challenge<E>(&mut self) -> E
+    where
+        E: Field<BasePrimeField = F>,
+    {
+        let extension_degree = E::extension_degree();
+        let elems: Vec<F> = (0..extension_degree)
+            .map(|_| self.sponge.squeeze().unwrap())
+            .collect();
+        E::from_base_prime_field_elems(&elems).unwrap()
+    }
+
     /// Receive message from the prover and respond with N challenges.
     pub fn receive_message<M, P, Q, const N: usize>(
         &mut self,
@@ -162,6 +262,21 @@ where
     {
         let message: M = query(proof.inner());
         self.unwrap_guard(Guard::new(message), params)
+    }
+
+    pub fn receive_message_ex<E, M, P, Q, const N: usize>(
+        &mut self,
+        query: Q,
+        proof: &GuardedProof<P>,
+        params: &M::Params,
+    ) -> Result<(M, [E; N]), M::Error>
+    where
+        E: Field<BasePrimeField = F>,
+        M: Message<E>,
+        Q: Fn(&P) -> M,
+    {
+        let message: M = query(proof.inner());
+        self.unwrap_guard_ex(Guard::new(message), params)
     }
 
     /// Send challenge multivariate point.
@@ -179,6 +294,27 @@ where
         );
         // Shouldn't fail as the length was checked.
         let challenges = (0..round.challenges).map(|_| self.sponge.squeeze().unwrap());
+        challenges.into_iter().collect()
+    }
+
+    pub fn point_ex<E>(&mut self) -> Vec<E>
+    where
+        E: Field<BasePrimeField = F>,
+    {
+        let round = match self.rounds.next() {
+            Some(round) => round,
+            None => {
+                panic!("Unexpected Message");
+            }
+        };
+        let id = TypeId::of::<PointRound>();
+        assert_eq!(
+            round.id, id,
+            "Requesting a point was not expected at this round"
+        );
+
+        // Shouldn't fail as the length was checked.
+        let challenges = (0..round.challenges).map(|_| self.squeeze_challenge());
         challenges.into_iter().collect()
     }
 
@@ -226,6 +362,63 @@ where
 
         // This also shouldn't fail as we checked the length.
         let challenges = [(); N].map(|_| self.sponge.squeeze().unwrap());
+
+        Ok((message, challenges))
+    }
+
+    pub fn unwrap_guard_ex<E, M, const N: usize>(
+        &mut self,
+        message: Guard<M>,
+        params: &M::Params,
+    ) -> Result<(M, [E; N]), M::Error>
+    where
+        E: Field<BasePrimeField = F>,
+        M: Message<E>,
+    {
+        let message = message.inner;
+
+        let id = message.type_id();
+
+        let round = match self.rounds.next() {
+            Some(round) => round,
+            None => {
+                panic!("Unexpected Message");
+            }
+        };
+
+        let elems = message.to_field_elements(params)?;
+        let elems: Vec<F> = elems
+            .into_iter()
+            .flat_map(|e| e.to_base_prime_field_elements())
+            .collect();
+
+        let extension_degree = E::extension_degree() as usize;
+
+        assert_eq!(
+            id,
+            round.id,
+            "Unexpected type of message\n expected:\n {}\ngot:\n {} ",
+            round.name,
+            type_name::<M>()
+        );
+        assert_eq!(
+            elems.len(),
+            round.message_len,
+            "Unexpected number of elements"
+        );
+        assert_eq!(
+            extension_degree * N,
+            round.challenges,
+            "Unexpected number of challenges requested"
+        );
+
+        for elem in elems.into_iter() {
+            // This shouldn't fail as we are checking the length before.
+            self.sponge.absorb(elem).unwrap();
+        }
+
+        // This also shouldn't fail as we checked the length.
+        let challenges = [(); N].map(|_| self.squeeze_challenge());
 
         Ok((message, challenges))
     }

@@ -48,9 +48,10 @@ impl TranscriptBuilder {
 
         let round = Round::new::<F, M>(params, N);
 
+        let extension_degree = F::extension_degree() as u32;
         let sponge = sponge
-            .absorb(round.message_len as u32)
-            .squeeze(round.challenges as u32);
+            .absorb(round.message_len as u32 * extension_degree)
+            .squeeze(round.challenges as u32 * extension_degree);
 
         rounds.push(round);
 
@@ -62,7 +63,9 @@ impl TranscriptBuilder {
         let Self { mut rounds, sponge } = self;
         let round = Round::new::<F, PointRound>(&(), vars);
 
-        let sponge = sponge.squeeze(round.challenges as u32);
+        let extension_degree = F::extension_degree() as u32;
+
+        let sponge = sponge.squeeze(round.challenges as u32 * extension_degree);
         rounds.push(round);
 
         Self { rounds, sponge }
