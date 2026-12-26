@@ -151,10 +151,13 @@ where
     type Params = ();
 
     fn transcript_pattern(
-        _key: &Self::VerifierKey,
-        _builder: TranscriptBuilder,
+        key: &Self::VerifierKey,
+        builder: TranscriptBuilder,
     ) -> TranscriptBuilder {
-        todo!()
+        builder
+            .round::<F32, [ExtensionField; 4], 4>(&())
+            .subprotocol::<SumcheckReduction<E4, AjtaiOracle<N, D>>, E4, _, _>(&key.sumcheck)
+            .subprotocol::<AjtaiQueryReduction<N, D>, E4, _, _>(&key.oracle)
     }
 
     fn verifier_key(structure: &TwoLayerPcs<D, N>) -> Self::VerifierKey {
