@@ -68,6 +68,7 @@ impl<F: Field, S: Duplex<F>> Transcript<F, S> {
         }
     }
 
+    //TODO: specialize _ex instead of duplicating it, will require refactoring.
     /// Send message M to verifier and get back N challenges.
     pub fn send_message<M, const N: usize>(&mut self, message: &M, params: &M::Params) -> [F; N]
     where
