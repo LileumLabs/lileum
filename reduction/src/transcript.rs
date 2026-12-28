@@ -167,12 +167,11 @@ impl<F: Field, S: Duplex<F>> Transcript<F, S> {
         );
         assert_eq!(
             elems.len(),
-            round.message_len,
+            extension_degree * round.message_len,
             "Unexpected number of elements"
         );
         assert_eq!(
-            extension_degree * N,
-            round.challenges,
+            N, round.challenges,
             "Unexpected number of challenges requested"
         );
 
@@ -403,12 +402,11 @@ where
         );
         assert_eq!(
             elems.len(),
-            round.message_len,
+            extension_degree * round.message_len,
             "Unexpected number of elements"
         );
         assert_eq!(
-            extension_degree * N,
-            round.challenges,
+            N, round.challenges,
             "Unexpected number of challenges requested"
         );
 
