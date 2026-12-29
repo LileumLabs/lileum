@@ -189,3 +189,87 @@ impl Check for EqFormula {
         (true, Some(Bool(val)))
     }
 }
+
+pub struct PlusFormula;
+
+impl Check for PlusFormula {
+    const FORMULA: FormulaId = FormulaId::Plus;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let vals = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        let [a, b] = vals.map(f64::from);
+
+        (true, Some((a + b).into()))
+    }
+}
+
+pub struct MinusFormula;
+
+impl Check for MinusFormula {
+    const FORMULA: FormulaId = FormulaId::Minus;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let vals = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        let [a, b] = vals.map(f64::from);
+
+        (true, Some((a - b).into()))
+    }
+}
+
+pub struct MulFormula;
+
+impl Check for MulFormula {
+    const FORMULA: FormulaId = FormulaId::Mul;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let vals = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        let [a, b] = vals.map(f64::from);
+
+        (true, Some((a * b).into()))
+    }
+}
+
+pub struct DivFormula;
+
+impl Check for DivFormula {
+    const FORMULA: FormulaId = FormulaId::Div;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let vals = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        let [a, b] = vals.map(f64::from);
+
+        (true, Some((a / b).into()))
+    }
+}

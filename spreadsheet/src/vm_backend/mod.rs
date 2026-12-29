@@ -1,6 +1,9 @@
 use crate::vm_backend::{
     Value::Number,
-    checker::{Check, EqFormula, LeFormula, MaxFormula, SumFormula, UnimplementedFormula},
+    checker::{
+        Check, DivFormula, EqFormula, LeFormula, MaxFormula, MinusFormula, MulFormula, PlusFormula,
+        SumFormula, UnimplementedFormula,
+    },
 };
 use alloc::vec::Vec;
 
@@ -139,10 +142,10 @@ impl Circuit {
                 MAX => formula.check::<MaxFormula>(data, public_data, intermediates),
                 Le => formula.check::<LeFormula>(data, public_data, intermediates),
                 Eq => formula.check::<EqFormula>(data, public_data, intermediates),
-                Plus => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
-                Minus => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
-                Mul => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
-                Div => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
+                Plus => formula.check::<PlusFormula>(data, public_data, intermediates),
+                Minus => formula.check::<MinusFormula>(data, public_data, intermediates),
+                Mul => formula.check::<MulFormula>(data, public_data, intermediates),
+                Div => formula.check::<DivFormula>(data, public_data, intermediates),
                 Ge => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
                 Leq => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
                 Geq => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
