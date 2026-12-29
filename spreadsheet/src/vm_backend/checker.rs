@@ -273,3 +273,107 @@ impl Check for DivFormula {
         (true, Some((a / b).into()))
     }
 }
+
+pub struct GeFormula;
+
+impl Check for GeFormula {
+    const FORMULA: FormulaId = FormulaId::Ge;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let [a, b] = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) => {
+                let b = a > b;
+                (true, Some(Value::Bool(b)))
+            }
+
+            _ => (false, None),
+        }
+    }
+}
+
+pub struct LeqFormula;
+
+impl Check for LeqFormula {
+    const FORMULA: FormulaId = FormulaId::Leq;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let [a, b] = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) => {
+                let b = a <= b;
+                (true, Some(Value::Bool(b)))
+            }
+
+            _ => (false, None),
+        }
+    }
+}
+
+pub struct GeqFormula;
+
+impl Check for GeqFormula {
+    const FORMULA: FormulaId = FormulaId::Geq;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let [a, b] = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) => {
+                let b = a >= b;
+                (true, Some(Value::Bool(b)))
+            }
+
+            _ => (false, None),
+        }
+    }
+}
+
+pub struct UneqFormula;
+
+impl Check for UneqFormula {
+    const FORMULA: FormulaId = FormulaId::Uneq;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let [a, b] = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) => {
+                let b = a != b;
+                (true, Some(Value::Bool(b)))
+            }
+
+            _ => (false, None),
+        }
+    }
+}

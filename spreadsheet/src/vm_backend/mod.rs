@@ -1,8 +1,8 @@
 use crate::vm_backend::{
     Value::Number,
     checker::{
-        Check, DivFormula, EqFormula, LeFormula, MaxFormula, MinusFormula, MulFormula, PlusFormula,
-        SumFormula, UnimplementedFormula,
+        Check, DivFormula, EqFormula, GeFormula, GeqFormula, LeFormula, LeqFormula, MaxFormula,
+        MinusFormula, MulFormula, PlusFormula, SumFormula, UneqFormula, UnimplementedFormula,
     },
 };
 use alloc::vec::Vec;
@@ -146,10 +146,10 @@ impl Circuit {
                 Minus => formula.check::<MinusFormula>(data, public_data, intermediates),
                 Mul => formula.check::<MulFormula>(data, public_data, intermediates),
                 Div => formula.check::<DivFormula>(data, public_data, intermediates),
-                Ge => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
-                Leq => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
-                Geq => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
-                Uneq => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
+                Ge => formula.check::<GeFormula>(data, public_data, intermediates),
+                Leq => formula.check::<LeqFormula>(data, public_data, intermediates),
+                Geq => formula.check::<GeqFormula>(data, public_data, intermediates),
+                Uneq => formula.check::<UneqFormula>(data, public_data, intermediates),
                 MIN => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
                 AVERAGE => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
                 COUNT => formula.check::<UnimplementedFormula>(data, public_data, intermediates),
