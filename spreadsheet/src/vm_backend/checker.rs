@@ -1,7 +1,6 @@
-use core::ops::{BitXor, Not};
-
 use crate::vm_backend::{Address, FormulaId, Set, Value};
 use alloc::vec::Vec;
+use core::ops::{BitXor, Not};
 
 pub trait Check {
     const FORMULA: FormulaId;
@@ -16,6 +15,7 @@ pub trait Check {
     ) -> (bool, Option<Value>);
 }
 
+#[allow(dead_code)]
 pub struct UnimplementedFormula;
 
 impl Check for UnimplementedFormula {
@@ -375,5 +375,69 @@ impl Check for UneqFormula {
 
             _ => (false, None),
         }
+    }
+}
+
+pub struct MinFormula;
+
+impl Check for MinFormula {
+    const FORMULA: FormulaId = FormulaId::MIN;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let values = ValuesIter::new(inputs, dataset, public_inputs, intermediates);
+
+        let val: f64 = values.fold(f64::MAX, |acc, x| acc.min(f64::from(x)));
+
+        (true, Some(val.into()))
+    }
+}
+
+pub struct AverageFormula;
+
+impl Check for AverageFormula {
+    const FORMULA: FormulaId = FormulaId::AVERAGE;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let values = ValuesIter::new(inputs, dataset, public_inputs, intermediates);
+
+        let (count, sum) = values.fold((0, 0.), |(count, sum), x| (count + 1, sum + f64::from(x)));
+        let val = sum / f64::from(count);
+
+        (true, Some(val.into()))
+    }
+}
+
+pub struct CountFormula;
+
+impl Check for CountFormula {
+    const FORMULA: FormulaId = FormulaId::COUNT;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let values = ValuesIter::new(inputs, dataset, public_inputs, intermediates);
+
+        let val: f64 = values.count() as f64;
+
+        (true, Some(val.into()))
     }
 }
