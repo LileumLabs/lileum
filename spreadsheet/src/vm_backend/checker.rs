@@ -110,7 +110,7 @@ impl Check for MaxFormula {
     ) -> (bool, Option<Value>) {
         let values = ValuesIter::new(inputs, dataset, public_inputs, intermediates);
 
-        let val: f64 = values.fold(0., |acc, x| acc.max(f64::from(x)));
+        let val: f64 = values.fold(f64::MIN, |acc, x| acc.max(f64::from(x)));
 
         (true, Some(val.into()))
     }
@@ -423,6 +423,7 @@ impl Check for AverageFormula {
 
 pub struct CountFormula;
 
+//TODO: not all cells should be counted.
 impl Check for CountFormula {
     const FORMULA: FormulaId = FormulaId::COUNT;
 
