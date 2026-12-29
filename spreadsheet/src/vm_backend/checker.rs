@@ -1,4 +1,7 @@
+use core::ops::{BitXor, Not};
+
 use crate::vm_backend::{Address, FormulaId, Set, Value};
+use alloc::vec::Vec;
 
 pub trait Check {
     const FORMULA: FormulaId;
@@ -89,5 +92,100 @@ impl Check for SumFormula {
         let val = values.fold(0., |acc, x| acc + f64::from(x));
 
         (true, Some(val.into()))
+    }
+}
+
+pub struct MaxFormula;
+
+impl Check for MaxFormula {
+    const FORMULA: FormulaId = FormulaId::MAX;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let values = ValuesIter::new(inputs, dataset, public_inputs, intermediates);
+
+        let val: f64 = values.fold(0., |acc, x| acc.max(f64::from(x)));
+
+        (true, Some(val.into()))
+    }
+}
+
+fn expect_n<const N: usize>(
+    inputs: &[Address],
+    dataset: &[Value],
+    public_inputs: &[Value],
+    intermediates: &[Value],
+) -> [Value; N] {
+    assert_eq!(inputs.len(), N);
+
+    inputs
+        .iter()
+        .map(|addr| match addr.set {
+            Set::Public => public_inputs[addr.pos],
+            Set::Dataset => dataset[addr.pos],
+            Set::Intermediate => intermediates[addr.pos],
+        })
+        .collect::<Vec<Value>>()
+        .try_into()
+        .unwrap()
+}
+
+pub struct LeFormula;
+
+impl Check for LeFormula {
+    const FORMULA: FormulaId = FormulaId::Le;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        let [a, b] = expect_n(inputs, dataset, public_inputs, intermediates);
+
+        match (a, b) {
+            (Value::Number(a), Value::Number(b)) => {
+                let b = a < b;
+                (true, Some(Value::Bool(b)))
+            }
+            // (Value::Number(_), Value::Bool(_)) => todo!(),
+            // (Value::Bool(_), Value::Number(_)) => todo!(),
+            // (Value::Bool(_), Value::Bool(_)) => todo!(),
+            _ => (false, None),
+        }
+    }
+}
+
+pub struct EqFormula;
+
+impl Check for EqFormula {
+    const FORMULA: FormulaId = FormulaId::Eq;
+
+    const PUSH_VALUE: bool = true;
+
+    fn check(
+        inputs: &[Address],
+        dataset: &[Value],
+        public_inputs: &[Value],
+        intermediates: &[Value],
+    ) -> (bool, Option<Value>) {
+        use Value::*;
+        let [a, b] = expect_n(inputs, dataset, public_inputs, intermediates);
+        let val = match (a, b) {
+            (Number(a), Number(b)) => a == b,
+            (Number(_), Bool(_)) => false,
+            (Bool(_), Number(_)) => false,
+            (Bool(a), Bool(b)) => a.bitxor(b).not(),
+        };
+
+        (true, Some(Bool(val)))
     }
 }
